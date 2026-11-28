@@ -1,0 +1,15 @@
+# Exact versions tested with this example (pip install -r requirements.txt).
+# Direct dependencies:
+snowplow-analytics-sdk==0.2.3
+requests==2.34.2
+# Pulled in by the two above (snowplow-analytics-sdk declares boto3), pinned to the tested versions:
+boto3==1.44.9
+botocore==1.44.9
+s3transfer==0.19.3
+jmespath==1.1.0
+python-dateutil==2.9.0.post0
+six==1.17.0
+urllib3==2.8.0
+certifi==2026.11.20
+charset-normalizer==3.5.2
+idna==3.20
