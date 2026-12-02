@@ -37,6 +37,7 @@ In this repo, you will find examples and demos of Zerobus Ingest, a push-based A
 * [Eclipse Paho Java Zerobus](./example_clients/mqtt_paho_java_zerobus/) - Publish JSON sensor readings over MQTT v5 from a Java app to a Delta table through the Zerobus Ingest MQTT endpoint, with a required rescue column for records that don't match the table
 * [LangChain OpenInference Zerobus](./example_clients/langchain_openinference_zerobus/) - Send a LangChain or LangGraph agent's OpenInference traces into a Delta table through the OpenTelemetry Collector and Zerobus Ingest, with no token code in the agent
 * [Kafka Connect Zerobus](./example_clients/kafka_connect_zerobus/) - A Kafka Connect sink connector that writes topics to Delta tables through Zerobus Ingest: typed or envelope tables, topic regex and fan-out, auto-created tables, additive schema evolution, a dead-letter table, and at-least-once delivery
+* [LiteLLM Zerobus](./example_clients/litellm_zerobus/) - Log every LiteLLM Gateway request (model, status, tokens, cost, caller, prompt and response) to a Delta table with LiteLLM's built-in `zerobus` callback, with no collector or message bus in between
 * [Google ADK Zerobus](./example_clients/google_adk_zerobus/) - Send a Google Agent Development Kit (ADK) agent's built-in OpenTelemetry traces into a Delta table through the OpenTelemetry Collector and Zerobus Ingest, with no token code in the agent
 
 *Coming soon* - MQTT and more.
