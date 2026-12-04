@@ -64,6 +64,7 @@ If your contribution is a **complete, narrative-driven showcase** with data gene
 | [`langchain_openinference_zerobus`](langchain_openinference_zerobus/) | LangChain and LangGraph agent traces via OpenInference | Python, Collector config | A LangChain agent instrumented with Arize's OpenInference instrumentor sends its traces through the OpenTelemetry Collector's `oauth2client` extension to a Zerobus Ingest spans table, with no token code in the agent |
 | [`kafka_connect_zerobus`](kafka_connect_zerobus/) | Kafka topics via Kafka Connect | Java (Kafka Connect sink), Docker Compose, SQL | A sink connector that writes Kafka records to Delta tables through Zerobus Ingest (JSON or Arrow), with routing, auto-create, additive schema evolution, a dead-letter table and at-least-once delivery |
 | [`litellm_zerobus`](litellm_zerobus/) | LLM Gateway request logs via LiteLLM | Python (FastAPI), LiteLLM config (YAML), Docker Compose | A dice-roll app calls the LiteLLM Gateway, whose built-in `zerobus` callback logs each request, success or failure, to a Delta table through Zerobus Ingest |
+| [`llamaindex_zerobus`](llamaindex_zerobus/) | LlamaIndex (RAG query engine, OpenTelemetry) | Python, OpenTelemetry Collector config (YAML) | Query-engine spans go through the Collector's `oauth2client` extension to one Delta table; MockLLM and MockEmbedding, no keys |
 
 ## Planned Clients
 
