@@ -1,0 +1,118 @@
+{
+  "documentationUrl": "https://github.com/databricks-solutions/zerobus-ingest-examples",
+  "supportsIncremental": true,
+  "supported_destination_sync_modes": ["append"],
+  "connectionSpecification": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "title": "Zerobus Ingest Destination Spec",
+    "type": "object",
+    "required": ["workspace_url", "workspace_id", "zerobus_endpoint", "catalog", "schema"],
+    "additionalProperties": true,
+    "properties": {
+      "workspace_url": {
+        "title": "Workspace URL",
+        "description": "Your Databricks workspace URL, for example https://<workspace-url>. The token request goes to <workspace URL>/oidc/v1/token.",
+        "type": "string",
+        "order": 0
+      },
+      "workspace_id": {
+        "title": "Workspace ID",
+        "description": "The numeric workspace ID. It names the token audience api://databricks/workspaces/<workspace-id>/zerobusDirectWriteApi.",
+        "type": "string",
+        "order": 1
+      },
+      "zerobus_endpoint": {
+        "title": "Zerobus Ingest endpoint",
+        "description": "The Zerobus Ingest server endpoint, for example https://<workspace-id>.zerobus.<region>.cloud.databricks.com.",
+        "type": "string",
+        "order": 2
+      },
+      "client_id": {
+        "title": "Client ID",
+        "description": "Client ID of the service principal that writes to the tables. Without it in the config, the destination reads the environment variable ZEROBUS_CLIENT_ID, then DATABRICKS_CLIENT_ID.",
+        "type": "string",
+        "order": 3
+      },
+      "client_secret": {
+        "title": "OAuth secret",
+        "description": "OAuth secret of the service principal. Without it in the config, the destination reads the environment variable ZEROBUS_CLIENT_SECRET, then DATABRICKS_CLIENT_SECRET, so the secret doesn't have to be in a file.",
+        "type": "string",
+        "airbyte_secret": true,
+        "order": 4
+      },
+      "catalog": {
+        "title": "Catalog",
+        "description": "Unity Catalog catalog that holds the target tables.",
+        "type": "string",
+        "order": 5
+      },
+      "schema": {
+        "title": "Schema",
+        "description": "Schema that holds the target tables.",
+        "type": "string",
+        "order": 6
+      },
+      "table_prefix": {
+        "title": "Table prefix",
+        "description": "Each stream writes to <catalog>.<schema>.<table_prefix><stream name>. Zerobus Ingest doesn't create tables: create them first.",
+        "type": "string",
+        "default": "",
+        "order": 7
+      },
+      "batch_size": {
+        "title": "Batch size",
+        "description": "Records per REST insert request. The destination also sends what it holds whenever a state message arrives.",
+        "type": "integer",
+        "default": 500,
+        "minimum": 1,
+        "maximum": 10000,
+        "order": 8
+      },
+      "nested_values": {
+        "title": "Nested values",
+        "description": "json_string sends objects and arrays as JSON text (for STRING columns). as_is sends them unchanged.",
+        "type": "string",
+        "enum": ["json_string", "as_is"],
+        "default": "json_string",
+        "order": 9
+      },
+      "include_airbyte_metadata": {
+        "title": "Add Airbyte metadata columns",
+        "description": "Adds _airbyte_raw_id (STRING, a UUID per record) and _airbyte_emitted_at (BIGINT, epoch milliseconds from the record message) to every row.",
+        "type": "boolean",
+        "default": true,
+        "order": 10
+      },
+      "on_bad_record": {
+        "title": "On a refused record",
+        "description": "fail stops the sync at the first refused chunk. skip splits the chunk to find the refused records, writes the others, logs each refused record and goes on.",
+        "type": "string",
+        "enum": ["fail", "skip"],
+        "default": "fail",
+        "order": 11
+      },
+      "max_retries": {
+        "title": "Max retries",
+        "description": "Retries for HTTP 408, 429 and 5xx answers and for network errors, with exponential backoff.",
+        "type": "integer",
+        "default": 5,
+        "minimum": 0,
+        "maximum": 20,
+        "order": 12
+      },
+      "request_timeout_seconds": {
+        "title": "Request timeout (seconds)",
+        "type": "integer",
+        "default": 60,
+        "minimum": 1,
+        "order": 13
+      },
+      "check_table": {
+        "title": "Table for the connection check",
+        "description": "Optional. A table name (without catalog and schema) that the connection check gets a table-scoped token for. Without it, the check only proves the client credentials.",
+        "type": "string",
+        "order": 14
+      }
+    }
+  }
+}

@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools==84.2.1"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "destination-zerobus"
+version = "0.1.1"
+description = "Airbyte destination that writes records to Databricks Zerobus Ingest over its REST API."
+requires-python = ">=3.10,<3.14"
+# Exact pins: the versions this example was tested with.
+dependencies = [
+  "airbyte-cdk==7.49.0",
+  "requests==2.34.2",
+]
+
+[project.optional-dependencies]
+test = ["pytest==9.2.0"]
+
+[project.scripts]
+destination-zerobus = "destination_zerobus.run:run"
+
+[tool.setuptools]
+packages = ["destination_zerobus"]
+
+[tool.setuptools.package-data]
+destination_zerobus = ["spec.json"]
