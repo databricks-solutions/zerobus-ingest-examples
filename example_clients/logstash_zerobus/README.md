@@ -2,7 +2,7 @@
 
 `logstash-output-zerobus` writes Logstash events to one Zerobus Ingest table through the REST insert endpoint. It gets a table-scoped OAuth token with the client-credentials grant, so the token can only write that table.
 
-This is an example plugin in the Zerobus Ingest examples repository, not a supported Databricks product. It is tested against Logstash 9.5.6 and the Zerobus Ingest REST API, and against a mock server for failure cases.
+This is an example plugin in the Zerobus Ingest examples repository, not a supported Databricks product. It is tested against Logstash 9.5.7 and the Zerobus Ingest REST API, and against a mock server for failure cases.
 
 ## Overview
 
@@ -19,7 +19,7 @@ The plugin handles these cases as follows:
 
 ## Prerequisites
 
-- Logstash 9.5.6, the version this plugin is tested with. The Logstash distribution's bundled JDK and JRuby are used. In these steps, `$LOGSTASH_HOME` is the unpacked distribution folder.
+- Logstash 9.5.7, the version this plugin is tested with. The Logstash distribution's bundled JDK and JRuby are used. In these steps, `$LOGSTASH_HOME` is the unpacked distribution folder.
 - A Databricks workspace with Zerobus Ingest enabled, and its workspace URL and Zerobus Ingest endpoint (`<workspace-id>.zerobus.<region>.cloud.databricks.com`). See [Get your workspace URL and Zerobus Ingest endpoint](https://docs.databricks.com/ingestion/zerobus-ingest#get-your-workspace-url-and-zerobus-ingest-endpoint).
 - A service principal with a client ID and secret, with the `Workspace access` entitlement.
 - A Unity Catalog table you can create or write, created with `sql/create_table.sql`. The service principal needs `USE CATALOG`, `USE SCHEMA`, `SELECT`, and `MODIFY` on the catalog, schema, and table.
@@ -94,7 +94,7 @@ Fields that don't match the table schema are rejected with HTTP 400 unless the t
 
 ## Tests
 
-The specs run on the JRuby bundled with the Logstash 9.5.6 tarball, without Bundler. Set these variables first. `<logstash-home>` is the unpacked 9.5.6 folder, and `<gem-dir>` is any empty folder for the test gems:
+The specs run on the JRuby bundled with the Logstash 9.5.7 tarball, without Bundler. Set these variables first. `<logstash-home>` is the unpacked 9.5.7 folder, and `<gem-dir>` is any empty folder for the test gems:
 
 ```bash
 export LOGSTASH_HOME=<logstash-home>
@@ -102,7 +102,7 @@ export GEM_HOME=<gem-dir>
 export GEM_PATH=$GEM_HOME:$LOGSTASH_HOME/vendor/bundle/jruby/3.4.0
 ```
 
-Install rspec 3.13.2, the version in the Logstash 9.5.6 Gemfile.lock, into `$GEM_HOME` once:
+Install rspec 3.13.2, the version in the Logstash 9.5.7 Gemfile.lock, into `$GEM_HOME` once:
 
 ```bash
 $LOGSTASH_HOME/vendor/jruby/bin/jruby -S gem install rspec -v 3.13.2 --install-dir $GEM_HOME --no-document
