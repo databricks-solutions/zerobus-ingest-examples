@@ -1,0 +1,9 @@
+{
+  "workspace_url": "https://<workspace-url>",
+  "zerobus_endpoint": "https://<workspace-id>.zerobus.<region>.cloud.databricks.com",
+  "catalog": "<catalog>",
+  "schema": "<schema>",
+  "table_prefix": "airbyte_",
+  "on_bad_record": "skip",
+  "check_table": "<table>"
+}

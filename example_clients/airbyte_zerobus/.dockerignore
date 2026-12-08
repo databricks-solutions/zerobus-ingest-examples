@@ -1,0 +1,7 @@
+unit_tests/
+sample_files/
+sql/
+*.md
+config*.json
+secrets/
+config/

@@ -1,0 +1,72 @@
+{
+  "documentationUrl": "https://github.com/databricks-solutions/zerobus-ingest-examples",
+  "supportsIncremental": true,
+  "supported_destination_sync_modes": ["append"],
+  "connectionSpecification": {
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "title": "Zerobus Ingest Destination Spec",
+    "type": "object",
+    "required": ["workspace_url", "zerobus_endpoint", "catalog", "schema"],
+    "additionalProperties": true,
+    "properties": {
+      "workspace_url": {
+        "title": "Workspace URL",
+        "description": "Your Databricks workspace URL, for example https://<workspace-url>. The Zerobus Python SDK gets its OAuth token from this workspace.",
+        "type": "string",
+        "order": 0
+      },
+      "zerobus_endpoint": {
+        "title": "Zerobus Ingest endpoint",
+        "description": "The Zerobus Ingest server endpoint, for example https://<workspace-id>.zerobus.<region>.cloud.databricks.com.",
+        "type": "string",
+        "order": 1
+      },
+      "client_id": {
+        "title": "Client ID",
+        "description": "Client ID of the service principal that writes to the tables. Without it in the config, the destination reads the environment variable DATABRICKS_CLIENT_ID.",
+        "type": "string",
+        "order": 2
+      },
+      "client_secret": {
+        "title": "OAuth secret",
+        "description": "OAuth secret of the service principal. Without it in the config, the destination reads the environment variable DATABRICKS_CLIENT_SECRET, so the secret doesn't have to be in a file.",
+        "type": "string",
+        "airbyte_secret": true,
+        "order": 3
+      },
+      "catalog": {
+        "title": "Catalog",
+        "description": "Unity Catalog catalog that holds the target tables.",
+        "type": "string",
+        "order": 4
+      },
+      "schema": {
+        "title": "Schema",
+        "description": "Schema that holds the target tables.",
+        "type": "string",
+        "order": 5
+      },
+      "table_prefix": {
+        "title": "Table prefix",
+        "description": "Each stream writes to <catalog>.<schema>.<table_prefix><stream name>. Zerobus Ingest doesn't create tables: create them first.",
+        "type": "string",
+        "default": "",
+        "order": 6
+      },
+      "on_bad_record": {
+        "title": "On a refused record",
+        "description": "skip logs each record that Zerobus Ingest refuses, drops it, and sends the records after it on a new stream. fail stops the sync at the first refused record.",
+        "type": "string",
+        "enum": ["skip", "fail"],
+        "default": "skip",
+        "order": 7
+      },
+      "check_table": {
+        "title": "Table for the connection check",
+        "description": "Optional. A table name (without catalog and schema) that the connection check opens a stream to. Without it, the check only reads the config.",
+        "type": "string",
+        "order": 8
+      }
+    }
+  }
+}
