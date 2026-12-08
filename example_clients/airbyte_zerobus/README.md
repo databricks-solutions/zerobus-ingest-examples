@@ -30,7 +30,7 @@ Copy `config.example.json` to `config/config.json` and fill it in. The file hold
 
 | Field | Required | Default | Description |
 | --- | --- | --- | --- |
-| `workspace_url` | yes | | `https://<workspace-url>`. The token request goes to `<workspace_url>/oidc/v1/token`. |
+| `workspace_url` | yes | | `https://<workspace-url>`. The token request goes to `<workspace-url>/oidc/v1/token`. |
 | `workspace_id` | yes | | Numeric workspace ID, used in the token audience `api://databricks/workspaces/<workspace-id>/zerobusDirectWriteApi`. |
 | `zerobus_endpoint` | yes | | `https://<workspace-id>.zerobus.<region>.cloud.databricks.com` (AWS host shown). |
 | `client_id` | yes | | Client ID of the service principal. Without it in the config, the destination reads `ZEROBUS_CLIENT_ID`, then `DATABRICKS_CLIENT_ID`. |
@@ -55,7 +55,7 @@ Copy `config.example.json` to `config/config.json` and fill it in. The file hold
    docker build -t destination-zerobus:0.1.1 .
    ```
 
-   The `Dockerfile` installs the Python packages from `https://pypi.org/simple`. If your Docker builds can't reach it, pass another package index with `--build-arg PIP_INDEX_URL=<index-url>`, and add `--network host` if containers on Docker's default bridge network can't resolve host names. The tested image was built with both flags, on a machine that reaches only an internal package mirror.
+   The `Dockerfile` installs the Python packages from `https://pypi.org/simple`, at the exact versions in `constraints.txt` (the versions the image was tested with). If your Docker builds can't reach it, pass another package index with `--build-arg PIP_INDEX_URL=<index-url>`, and add `--network host` if containers on Docker's default bridge network can't resolve host names. The tested image was built with both flags, on a machine that reaches only an internal package mirror.
 
 3. Put the service principal's client ID and OAuth secret in environment variables, then check the connection:
 
@@ -92,7 +92,7 @@ To add the connector to an Airbyte deployment, push the image to a registry your
 
 ```bash
 python3.12 -m venv .venv
-.venv/bin/pip install airbyte-cdk==7.49.0 requests==2.34.2 pytest==9.2.0
+.venv/bin/pip install -c constraints.txt airbyte-cdk==7.49.0 requests==2.34.2 pytest==9.2.0
 .venv/bin/python -m pytest unit_tests
 ```
 

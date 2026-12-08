@@ -11,7 +11,7 @@
     "properties": {
       "workspace_url": {
         "title": "Workspace URL",
-        "description": "Your Databricks workspace URL, for example https://<workspace-url>. The token request goes to <workspace URL>/oidc/v1/token.",
+        "description": "Your Databricks workspace URL, for example https://<workspace-url>. The token request goes to <workspace-url>/oidc/v1/token.",
         "type": "string",
         "order": 0
       },
