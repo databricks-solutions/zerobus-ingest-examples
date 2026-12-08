@@ -65,7 +65,7 @@ If your contribution is a **complete, narrative-driven showcase** with data gene
 | [`kafka_connect_zerobus`](kafka_connect_zerobus/) | Kafka topics via Kafka Connect | Java (Kafka Connect sink), Docker Compose, SQL | A sink connector that writes Kafka records to Delta tables through Zerobus Ingest (JSON or Arrow), with routing, auto-create, additive schema evolution, a dead-letter table and at-least-once delivery |
 | [`litellm_zerobus`](litellm_zerobus/) | LLM Gateway request logs via LiteLLM | Python (FastAPI), LiteLLM config (YAML), Docker Compose | A dice-roll app calls the LiteLLM Gateway, whose built-in `zerobus` callback logs each request, success or failure, to a Delta table through Zerobus Ingest |
 | [`openlit_zerobus`](openlit_zerobus/) | OpenLIT (LangChain auto-instrumentation) | Python, OpenTelemetry Collector config (YAML) | Traces and metrics from an LLM app go through the Collector's `oauth2client` extension to two Delta tables; offline fake chat model |
-| [`airbyte_zerobus`](airbyte_zerobus/) | Any Airbyte source (destination connector) | Python (Airbyte CDK), Docker | An example Airbyte destination writes each stream's records to its own Delta table through the Zerobus Ingest REST API with a table-scoped OAuth token, returning each state message only after the records before it are accepted |
+| [`airbyte_zerobus`](airbyte_zerobus/) | Any Airbyte source (destination connector) | Python (Airbyte CDK, Zerobus Python SDK), Docker | An example Airbyte destination writes each stream's records to its own Delta table through the Zerobus Python SDK, returning each state message only after the records before it are acknowledged |
 
 ## Planned Clients
 

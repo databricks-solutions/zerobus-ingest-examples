@@ -39,7 +39,7 @@ In this repo, you will find examples and demos of Zerobus Ingest, a push-based A
 * [Kafka Connect Zerobus](./example_clients/kafka_connect_zerobus/) - A Kafka Connect sink connector that writes topics to Delta tables through Zerobus Ingest: typed or envelope tables, topic regex and fan-out, auto-created tables, additive schema evolution, a dead-letter table, and at-least-once delivery
 * [LiteLLM Zerobus](./example_clients/litellm_zerobus/) - Log every LiteLLM Gateway request (model, status, tokens, cost, caller, prompt and response) to a Delta table with LiteLLM's built-in `zerobus` callback, with no collector or message bus in between
 * [OpenLIT Zerobus](./example_clients/openlit_zerobus/) - Send OpenLIT traces and metrics from a LangChain app to Delta tables through the OpenTelemetry Collector, which gets and refreshes the OAuth token
-* [Airbyte Zerobus](./example_clients/airbyte_zerobus/) - Write the records of any Airbyte source to Delta tables through an example Airbyte destination connector that sends them to the Zerobus Ingest REST API with a table-scoped OAuth token, with a rescue column for records that don't match the table
+* [Airbyte Zerobus](./example_clients/airbyte_zerobus/) - Write the records of any Airbyte source to Delta tables through an example Airbyte destination connector built on the Zerobus Python SDK, with a rescue column for records that don't match the table
 
 *Coming soon* - MQTT and more.
 

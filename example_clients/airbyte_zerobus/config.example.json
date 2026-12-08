@@ -1,13 +1,9 @@
 {
   "workspace_url": "https://<workspace-url>",
-  "workspace_id": "<workspace-id>",
   "zerobus_endpoint": "https://<workspace-id>.zerobus.<region>.cloud.databricks.com",
   "catalog": "<catalog>",
   "schema": "<schema>",
   "table_prefix": "airbyte_",
-  "batch_size": 500,
-  "nested_values": "json_string",
-  "include_airbyte_metadata": true,
-  "on_bad_record": "fail",
-  "check_table": "users"
+  "on_bad_record": "skip",
+  "check_table": "<table>"
 }

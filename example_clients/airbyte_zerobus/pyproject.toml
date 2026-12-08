@@ -4,13 +4,13 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "destination-zerobus"
-version = "0.1.1"
-description = "Airbyte destination that writes records to Databricks Zerobus Ingest over its REST API."
+version = "0.2.0"
+description = "Airbyte destination that writes records to Databricks Zerobus Ingest with the Zerobus Python SDK."
 requires-python = ">=3.10,<3.14"
-# Exact pins: the versions this example was tested with.
+# Exact pins: the versions this example was tested with. constraints.txt pins every package they pull in.
 dependencies = [
   "airbyte-cdk==7.49.0",
-  "requests==2.34.2",
+  "databricks-zerobus-ingest-sdk==1.12.0",
 ]
 
 [project.optional-dependencies]

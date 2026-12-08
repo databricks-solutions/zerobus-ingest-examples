@@ -1,7 +1,7 @@
 -- Target tables for the Airbyte Sample Data (Faker) source, one per stream.
 -- Zerobus Ingest doesn't create tables. Each stream writes to <catalog>.<schema>.<table_prefix><stream>.
--- Column types match what the destination sends: date-time values as STRING, objects as JSON text
--- (nested_values = json_string), and the two Airbyte metadata columns.
+-- Column types match what the destination sends: date-time values as STRING, objects and arrays as JSON text,
+-- and the two Airbyte metadata columns.
 
 CREATE TABLE IF NOT EXISTS <catalog>.<schema>.airbyte_users (
   id BIGINT, created_at STRING, updated_at STRING, name STRING, title STRING, age BIGINT,

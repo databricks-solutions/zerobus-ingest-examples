@@ -1,207 +1,138 @@
-"""Airbyte destination that writes records to Zerobus Ingest over its REST API."""
+"""Airbyte destination that writes records to Zerobus Ingest with the Zerobus Python SDK.
+
+The SDK gets and refreshes the table-scoped OAuth token, and retries, reconnects and backs off on
+transient failures, so this file only maps Airbyte messages to SDK calls: one SDK stream per Airbyte
+stream, `flush()` before each state message is returned, and an optional skip of refused records.
+"""
 
 import json
 import logging
 import os
 import uuid
-from collections import defaultdict
-from dataclasses import dataclass
-from typing import Any, Dict, Iterable, List, Mapping, Optional
+from typing import Any, Dict, Iterable, Mapping
 
 from airbyte_cdk.destinations import Destination
-from airbyte_cdk.models import (
-    AirbyteConnectionStatus,
-    AirbyteMessage,
-    AirbyteRecordMessage,
-    ConfiguredAirbyteCatalog,
-    DestinationSyncMode,
-    FailureType,
-    Status,
-    Type,
-)
+from airbyte_cdk.models import AirbyteConnectionStatus, AirbyteMessage, ConfiguredAirbyteCatalog, DestinationSyncMode, FailureType, Status, Type
 from airbyte_cdk.utils.airbyte_secrets_utils import add_to_secrets
 from airbyte_cdk.utils.traced_exception import AirbyteTracedException
-
-from .client import ZerobusError, ZerobusRestClient
+from zerobus.sdk.shared import NonRetriableException, TableProperties, ZerobusException
+from zerobus.sdk.sync import ZerobusSdk
 
 logger = logging.getLogger("airbyte")
 
-# Environment variables read when the config doesn't hold the value, in this order. The config value wins.
-CLIENT_ID_ENV = ("ZEROBUS_CLIENT_ID", "DATABRICKS_CLIENT_ID")
-CLIENT_SECRET_ENV = ("ZEROBUS_CLIENT_SECRET", "DATABRICKS_CLIENT_SECRET")
+
+def _setting(config: Mapping[str, Any], key: str, env: str) -> str:
+    """A config value, else the environment variable (so the secret doesn't have to be in a file)."""
+    value = config.get(key) or os.environ.get(env)
+    if not value:
+        raise ValueError(f"{key} is missing: set it in the config or in the environment variable {env}")
+    return str(value).strip()
 
 
-def _from_config_or_env(config: Mapping[str, Any], key: str, env_names) -> str:
-    value = config.get(key)
-    if value not in (None, ""):
-        return str(value)
-    for name in env_names:
-        if os.environ.get(name):
-            return os.environ[name]
-    raise ValueError(f"{key} is missing: set it in the config or in the environment variable {' or '.join(env_names)}")
-
-
-@dataclass
-class ZerobusConfig:
-    workspace_url: str
-    workspace_id: str
-    zerobus_endpoint: str
-    client_id: str
-    client_secret: str
-    catalog: str
-    schema: str
-    table_prefix: str = ""
-    batch_size: int = 500
-    nested_values: str = "json_string"
-    include_airbyte_metadata: bool = True
-    on_bad_record: str = "fail"
-    max_retries: int = 5
-    request_timeout_seconds: int = 60
-    check_table: Optional[str] = None
-
-    @classmethod
-    def from_mapping(cls, config: Mapping[str, Any]) -> "ZerobusConfig":
-        client_id = _from_config_or_env(config, "client_id", CLIENT_ID_ENV).strip()
-        secret = _from_config_or_env(config, "client_secret", CLIENT_SECRET_ENV)
-        cfg = cls(
-            workspace_url=str(config["workspace_url"]).strip(),
-            workspace_id=str(config["workspace_id"]).strip(),
-            zerobus_endpoint=str(config["zerobus_endpoint"]).strip(),
-            client_id=client_id,
-            client_secret=secret,
-            catalog=str(config["catalog"]).strip(),
-            schema=str(config["schema"]).strip(),
-            table_prefix=str(config.get("table_prefix") or ""),
-            batch_size=int(config.get("batch_size", 500)),
-            nested_values=str(config.get("nested_values", "json_string")),
-            include_airbyte_metadata=bool(config.get("include_airbyte_metadata", True)),
-            on_bad_record=str(config.get("on_bad_record", "fail")),
-            max_retries=int(config.get("max_retries", 5)),
-            request_timeout_seconds=int(config.get("request_timeout_seconds", 60)),
-            check_table=(str(config["check_table"]).strip() or None) if config.get("check_table") else None,
-        )
-        add_to_secrets(cfg.client_secret)  # masked in every log line, also when it came from the environment
-        for name in ("workspace_url", "zerobus_endpoint"):
-            value = getattr(cfg, name)
-            if not value.startswith(("https://", "http://")):
-                raise ValueError(f"{name} must start with https:// (http:// only for a local test endpoint)")
-        if not 1 <= cfg.batch_size <= 10000:
-            raise ValueError("batch_size must be between 1 and 10000")
-        if cfg.nested_values not in ("json_string", "as_is"):
-            raise ValueError("nested_values must be json_string or as_is")
-        if cfg.on_bad_record not in ("fail", "skip"):
-            raise ValueError("on_bad_record must be fail or skip")
-        return cfg
-
-    def table_for(self, stream_name: str) -> str:
-        return f"{self.catalog}.{self.schema}.{self.table_prefix}{stream_name}"
-
-
-def _client(cfg: ZerobusConfig) -> ZerobusRestClient:
-    return ZerobusRestClient(
-        cfg.workspace_url,
-        cfg.workspace_id,
-        cfg.zerobus_endpoint,
-        cfg.client_id,
-        cfg.client_secret,
-        timeout_seconds=cfg.request_timeout_seconds,
-        max_retries=cfg.max_retries,
-        on_token=add_to_secrets,  # the CDK masks registered secrets in everything it logs
-    )
-
-
-def to_row(record: AirbyteRecordMessage, cfg: ZerobusConfig) -> Dict[str, Any]:
-    row: Dict[str, Any] = {}
-    for key, value in (record.data or {}).items():
-        if cfg.nested_values == "json_string" and isinstance(value, (dict, list)):
-            value = json.dumps(value, separators=(",", ":"), default=str)
-        row[key] = value
-    if cfg.include_airbyte_metadata:
-        row["_airbyte_raw_id"] = str(uuid.uuid4())
-        row["_airbyte_emitted_at"] = record.emitted_at
+def to_row(data: Mapping[str, Any], emitted_at: int) -> Dict[str, Any]:
+    """Objects and arrays become JSON text (for STRING columns), plus the two Airbyte metadata columns."""
+    row = {k: json.dumps(v, separators=(",", ":"), default=str) if isinstance(v, (dict, list)) else v for k, v in data.items()}
+    row["_airbyte_raw_id"] = str(uuid.uuid4())
+    row["_airbyte_emitted_at"] = emitted_at
     return row
+
+
+class ZerobusWriter:
+    def __init__(self, config: Mapping[str, Any], sdk=None):
+        self.client_id = _setting(config, "client_id", "DATABRICKS_CLIENT_ID")
+        self.client_secret = _setting(config, "client_secret", "DATABRICKS_CLIENT_SECRET")
+        add_to_secrets(self.client_secret)  # the CDK masks it in everything it logs
+        self.prefix = f"{config['catalog']}.{config['schema']}.{config.get('table_prefix') or ''}"
+        self.skip_bad = config.get("on_bad_record", "skip") == "skip"
+        self.sdk = sdk or ZerobusSdk(config["zerobus_endpoint"], config["workspace_url"])
+        self.streams: Dict[str, Any] = {}
+        self.sent = self.skipped = 0
+
+    def _open(self, table: str):
+        return self.sdk.create_stream(self.client_id, self.client_secret, TableProperties(table))
+
+    def ingest(self, name: str, record) -> None:
+        while True:
+            if name not in self.streams:
+                self.streams[name] = self._open(self.prefix + name)
+            try:
+                self.streams[name].ingest_record_offset(record)
+                self.sent += 1
+                return
+            except ZerobusException as exc:
+                self._recover(name, exc)  # then send this record again on the new stream
+
+    def flush(self) -> None:
+        for name in list(self.streams):
+            while name in self.streams:  # gone after a skip with nothing left to resend
+                try:
+                    self.streams[name].flush()
+                    break
+                except ZerobusException as exc:
+                    self._recover(name, exc)
+
+    def _recover(self, name: str, exc: ZerobusException) -> None:
+        """A refused record closes the stream. In skip mode, drop it and resend the records queued after it."""
+        refused = isinstance(exc, NonRetriableException) and "invalid argument" in str(exc).lower()
+        if not (self.skip_bad and refused):
+            raise exc
+        try:
+            unacked = list(self.streams[name].get_unacked_records())  # the refused record comes first: acks are in order
+        except ZerobusException:
+            raise exc from None  # the stream is still open: this record couldn't be queued, nothing was refused
+        if not unacked:
+            raise exc
+        try:
+            self.streams.pop(name).close()
+        except ZerobusException:
+            pass  # the stream has already failed; its records are in unacked
+        self.skipped += 1
+        self.sent -= len(unacked)
+        logger.warning(f"Zerobus Ingest refused a record for stream {name}, skipped it: {exc}")
+        for record in unacked[1:]:
+            self.ingest(name, record.decode("utf-8"))
+
+    def close(self) -> None:
+        for name, stream in self.streams.items():
+            try:
+                stream.close()
+            except ZerobusException as exc:  # after a failure; what flush() raised is the error that counts
+                logger.warning(f"Zerobus Ingest: closing the stream for {name} failed: {exc}")
+        self.streams.clear()
 
 
 class DestinationZerobus(Destination):
     def check(self, logger: logging.Logger, config: Mapping[str, Any]) -> AirbyteConnectionStatus:
         try:
-            cfg = ZerobusConfig.from_mapping(config)
-            client = _client(cfg)
-            if cfg.check_table:
-                table = cfg.table_for(cfg.check_table)
-                client.fetch_table_token(table)
-                return AirbyteConnectionStatus(status=Status.SUCCEEDED, message=f"Got a Zerobus Ingest token scoped to {table}.")
-            client.check_credentials()
-            return AirbyteConnectionStatus(
-                status=Status.SUCCEEDED,
-                message="Client credentials accepted. Set check_table to also check the table grants.",
-            )
-        except (ValueError, KeyError, ZerobusError) as exc:
+            writer = ZerobusWriter(config)
+            if not config.get("check_table"):
+                return AirbyteConnectionStatus(status=Status.SUCCEEDED, message="Config is complete. Set check_table to open a stream to a table.")
+            table = f"{config['catalog']}.{config['schema']}.{config['check_table']}"
+            writer.streams[table] = writer._open(table)
+            writer.close()
+            return AirbyteConnectionStatus(status=Status.SUCCEEDED, message=f"Opened a Zerobus Ingest stream to {table}.")
+        except (ValueError, KeyError, ZerobusException) as exc:
             return AirbyteConnectionStatus(status=Status.FAILED, message=f"Zerobus Ingest check failed: {exc}")
 
     def write(
-        self,
-        config: Mapping[str, Any],
-        configured_catalog: ConfiguredAirbyteCatalog,
-        input_messages: Iterable[AirbyteMessage],
+        self, config: Mapping[str, Any], configured_catalog: ConfiguredAirbyteCatalog, input_messages: Iterable[AirbyteMessage]
     ) -> Iterable[AirbyteMessage]:
-        cfg = ZerobusConfig.from_mapping(config)
-        client = _client(cfg)
-        streams = {}
-        for configured_stream in configured_catalog.streams:
-            name = configured_stream.stream.name
-            if configured_stream.destination_sync_mode != DestinationSyncMode.append:
-                raise AirbyteTracedException(
-                    message=f"Stream {name}: Zerobus Ingest destinations support the Append sync mode only.",
-                    internal_message=f"destination_sync_mode={configured_stream.destination_sync_mode}",
-                    failure_type=FailureType.config_error,
-                )
-            streams[name] = cfg.table_for(name)
-
-        buffers: Dict[str, List[Dict[str, Any]]] = defaultdict(list)
-        totals = {"written": 0, "skipped": 0}
-
-        def flush(stream: str) -> None:
-            rows = buffers.pop(stream, [])
-            if not rows:
-                return
-            table = streams[stream]
-            try:
-                if cfg.on_bad_record == "skip":
-                    rejected = client.insert_isolating(table, rows)
-                    for bad in rejected:
-                        logger.warning(f"Zerobus Ingest refused record {bad.index} of a {len(rows)}-record chunk for stream {stream}: {bad.message}")
-                    totals["skipped"] += len(rejected)
-                    totals["written"] += len(rows) - len(rejected)
-                else:
-                    client.insert(table, rows)
-                    totals["written"] += len(rows)
-            except ZerobusError as exc:
-                raise AirbyteTracedException(
-                    message=f"Zerobus Ingest refused a write for stream {stream} (table {table}). {exc}",
-                    internal_message=str(exc),
-                    failure_type=FailureType.config_error if exc.config_error or exc.status in (400, 413, 422) else FailureType.system_error,
-                ) from None
-
-        def flush_all() -> None:
-            for stream in list(buffers):
-                flush(stream)
-
-        for message in input_messages:
-            if message.type == Type.RECORD:
-                record = message.record
-                if record.stream not in streams:
-                    logger.debug(f"Skipping a record for stream {record.stream}, which is not in the configured catalog")
-                    continue
-                buffers[record.stream].append(to_row(record, cfg))
-                if len(buffers[record.stream]) >= cfg.batch_size:
-                    flush(record.stream)
-            elif message.type == Type.STATE:
-                # Every record before this state message must be written before the state is returned.
-                flush_all()
-                yield message
-        flush_all()
-        logger.info(
-            f"Zerobus Ingest: {totals['written']} records written, {totals['skipped']} refused and skipped, "
-            f"{client.requests_sent} insert requests, {client.retries} retries"
-        )
+        for s in configured_catalog.streams:
+            if s.destination_sync_mode != DestinationSyncMode.append:
+                raise ValueError(f"Stream {s.stream.name}: Zerobus Ingest destinations support the Append sync mode only.")
+        names = {s.stream.name for s in configured_catalog.streams}
+        writer = ZerobusWriter(config)
+        try:
+            for message in input_messages:
+                if message.type == Type.RECORD and message.record.stream in names:
+                    writer.ingest(message.record.stream, to_row(message.record.data or {}, message.record.emitted_at))
+                elif message.type == Type.STATE:
+                    writer.flush()  # every record before this state is acknowledged before Airbyte gets the state
+                    yield message
+            writer.flush()
+            logger.info(f"Zerobus Ingest: {writer.sent} records written, {writer.skipped} refused and skipped")
+        except ZerobusException as exc:
+            failure = FailureType.config_error if isinstance(exc, NonRetriableException) else FailureType.system_error
+            raise AirbyteTracedException(message=f"Zerobus Ingest: {exc}", internal_message=str(exc), failure_type=failure) from exc
+        finally:
+            writer.close()
