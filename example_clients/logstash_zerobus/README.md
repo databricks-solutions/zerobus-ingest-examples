@@ -135,10 +135,10 @@ tables:
       - {name: event_timestamp, type: STRING, nullable: true}
 ```
 
-Build the mock image from its folder and start it with the config folder mounted at `/config`. The build installs Python packages from `PIP_INDEX_URL`, which defaults to `https://pypi.org/simple`. Pass `--build-arg PIP_INDEX_URL=<index-url>` if you need a mirror. The mock writes its CA to `<config-dir>/data/tls/ca.pem` on first start:
+From the plugin folder, build the mock image with `spec/integration/mock-server.Dockerfile`, then start it with the config folder mounted at `/config`. The Dockerfile builds the mock from `../zerobus_mock_server` and installs its Python packages at the exact versions in `spec/integration/mock-constraints.txt`, the versions these specs passed with. The build installs them from `PIP_INDEX_URL`, which defaults to `https://pypi.org/simple`. Pass `--build-arg PIP_INDEX_URL=<index-url>` if you need a mirror. The mock writes its CA to `<config-dir>/data/tls/ca.pem` on first start:
 
 ```bash
-docker build --network host -t zerobus-mock-server:logstash-plugin <mock-folder>
+docker build --network host -f spec/integration/mock-server.Dockerfile -t zerobus-mock-server:logstash-plugin ..
 docker run -d --name zerobus-mock --network host --user "$(id -u):$(id -g)" --entrypoint python -v <config-dir>:/config zerobus-mock-server:logstash-plugin -m zerobus_mock_server --config /config/config.yaml
 curl -s --cacert <config-dir>/data/tls/ca.pem https://localhost:18443/_mock/health
 ```

@@ -1,0 +1,40 @@
+# Exact Python package set of the Zerobus Mock Server image that the mock-server specs passed with
+# (spec/integration/mock-server.Dockerfile installs the mock's requirements.txt and requirements-test.txt
+# with this file as pip constraints). opentelemetry-api is held at 1.45.2: with 1.46.0 and fastapi 0.165.1,
+# every mock endpoint returned HTTP 500.
+annotated-doc==0.0.7
+annotated-types==0.8.0
+anyio==4.16.0
+certifi==2026.11.20
+cffi==2.1.1
+charset-normalizer==3.5.3
+click==8.5.1
+cryptography==51.0.1
+databricks-zerobus-ingest-sdk==1.11.0
+fastapi==0.165.1
+fastavro==1.14.0
+googleapis-common-protos==1.76.0
+grpcio==1.86.0
+grpcio-status==1.86.0
+h11==0.16.0
+httpcore==1.0.9
+httpx==0.29.0
+idna==3.21
+iniconfig==2.3.1
+opentelemetry-api==1.45.2
+packaging==26.4
+pluggy==1.7.0
+protobuf==6.33.6
+pyarrow==26.0.1
+pycparser==3.12
+pydantic==2.14.4
+pydantic_core==2.50.5
+Pygments==2.21.0
+pytest==9.2.0
+PyYAML==6.0.4
+requests==2.34.2
+starlette==1.10.0
+typing-inspection==0.4.5
+typing_extensions==4.16.0
+urllib3==2.8.0
+uvicorn==0.55.0
