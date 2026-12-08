@@ -7,7 +7,7 @@
 How it works:
 
 - Each stream writes to its own table, `<catalog>.<schema>.<table_prefix><stream name>`, over its own Zerobus Python SDK stream. Zerobus Ingest doesn't create tables, so create them first.
-- The SDK gets the OAuth token for each table with the service principal's client ID and OAuth secret and refreshes it. On transient failures it retries and reconnects by itself. With `databricks-zerobus-ingest-sdk` 1.12.0 defaults, that's up to 4 recovery attempts, 2 seconds apart (see the SDK's [Configuration](https://github.com/databricks/zerobus-sdk/tree/main/python#configuration) section). The connector has no token or retry code of its own.
+- The SDK gets the OAuth token for each table with the service principal's client ID and OAuth secret and refreshes it. On transient failures it retries and reconnects by itself. With `databricks-zerobus-ingest-sdk` 1.12.0 defaults, that's up to 4 recovery attempts, each after a 2-second base delay plus up to 2 seconds of jitter (a longer server retry delay replaces it) (see the SDK's [Configuration](https://github.com/databricks/zerobus-sdk/tree/main/python#configuration) section). The connector has no token or retry code of its own.
 - When a state message arrives, the destination calls the SDK's `flush()`, which returns once every record sent so far is acknowledged, and only then returns the state message to Airbyte.
 - One record that doesn't fit the table closes the SDK stream. With `on_bad_record: skip` (the default), the destination logs and drops that record, opens a new stream, and sends the records that came after it again. With `fail`, the sync stops.
 - Append is the only sync mode. Delivery is at least once: after a failed or stopped sync, Airbyte resends records from the last returned state, so a table can hold duplicates. `_airbyte_raw_id` and the source's primary key help you find them.
@@ -90,6 +90,8 @@ python3.12 -m venv .venv
 ```
 
 The unit tests replace the SDK with an in-process fake, so they need no workspace. They cover the config, the record mapping, flushing before each state message, both `on_bad_record` modes, and the connection check.
+
+`constraints.txt` pins `nltk` 3.9.4 and `wcmatch` 10.0 because `airbyte-cdk` 7.49.0 pins them exactly. Both have open security advisories, fixed in nltk 3.10.0 and wcmatch 11.2. The connector imports neither at runtime, and the pins go when an `airbyte-cdk` release moves them.
 
 ## Schema
 

@@ -63,7 +63,7 @@
       },
       "check_table": {
         "title": "Table for the connection check",
-        "description": "Optional. A table name in the catalog and schema (without catalog and schema) that the connection check opens a stream to. Without it, the check only reads the config.",
+        "description": "Optional. A table name (without catalog and schema) that the connection check opens a stream to. Without it, the check only reads the config.",
         "type": "string",
         "order": 8
       }
