@@ -14,6 +14,11 @@ Gem::Specification.new do |s|
 
   # Only the Logstash plugin API at runtime. Logstash 9.5.7 bundles 2.1.16.
   s.add_runtime_dependency "logstash-core-plugin-api", "= 2.1.16"
-  # Test-only. rspec is pinned to the version in Logstash 9.5.7's Gemfile.lock.
+  # Test-only. rspec and the gems it installs are pinned to the versions in Logstash 9.5.7's Gemfile.lock.
   s.add_development_dependency "rspec", "= 3.13.2"
+  s.add_development_dependency "rspec-core", "= 3.13.7"
+  s.add_development_dependency "rspec-expectations", "= 3.13.6"
+  s.add_development_dependency "rspec-mocks", "= 3.13.9"
+  s.add_development_dependency "rspec-support", "= 3.13.8"
+  s.add_development_dependency "diff-lcs", "= 1.6.2"
 end

@@ -102,10 +102,10 @@ export GEM_HOME=<gem-dir>
 export GEM_PATH=$GEM_HOME:$LOGSTASH_HOME/vendor/bundle/jruby/3.4.0
 ```
 
-Install rspec 3.13.2, the version in the Logstash 9.5.7 Gemfile.lock, into `$GEM_HOME` once:
+Install rspec 3.13.2 and the gems it needs into `$GEM_HOME` once, at the versions in the Logstash 9.5.7 Gemfile.lock: rspec-core 3.13.7, rspec-expectations 3.13.6, rspec-mocks 3.13.9, rspec-support 3.13.8, and diff-lcs 1.6.2. With `--ignore-dependencies`, RubyGems installs exactly the listed gems and versions:
 
 ```bash
-$LOGSTASH_HOME/vendor/jruby/bin/jruby -S gem install rspec -v 3.13.2 --install-dir $GEM_HOME --no-document
+$LOGSTASH_HOME/vendor/jruby/bin/jruby -S gem install rspec:3.13.2 rspec-core:3.13.7 rspec-expectations:3.13.6 rspec-mocks:3.13.9 rspec-support:3.13.8 diff-lcs:1.6.2 --ignore-dependencies --install-dir $GEM_HOME --no-document
 ```
 
 From the plugin folder, run the unit specs. `spec/run_specs.rb` loads Logstash core and rspec, adds the plugin's `lib` and `spec` folders to the load path, then runs rspec:
