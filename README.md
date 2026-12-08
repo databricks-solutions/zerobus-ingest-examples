@@ -38,6 +38,7 @@ In this repo, you will find examples and demos of Zerobus Ingest, a push-based A
 * [LangChain OpenInference Zerobus](./example_clients/langchain_openinference_zerobus/) - Send a LangChain or LangGraph agent's OpenInference traces into a Delta table through the OpenTelemetry Collector and Zerobus Ingest, with no token code in the agent
 * [Kafka Connect Zerobus](./example_clients/kafka_connect_zerobus/) - A Kafka Connect sink connector that writes topics to Delta tables through Zerobus Ingest: typed or envelope tables, topic regex and fan-out, auto-created tables, additive schema evolution, a dead-letter table, and at-least-once delivery
 * [LiteLLM Zerobus](./example_clients/litellm_zerobus/) - Log every LiteLLM Gateway request (model, status, tokens, cost, caller, prompt and response) to a Delta table with LiteLLM's built-in `zerobus` callback, with no collector or message bus in between
+* [OpenLIT Zerobus](./example_clients/openlit_zerobus/) - Send OpenLIT traces and metrics from a LangChain app to Delta tables through the OpenTelemetry Collector, which gets and refreshes the OAuth token
 * [Snowplow Zerobus](./example_clients/snowplow_zerobus/) - Forward Snowplow enriched events to a Delta table through Snowplow's custom streaming route, with an example forwarder that converts them with the Snowplow Python Analytics SDK and writes them to the Zerobus Ingest REST API with a table-scoped OAuth token, a read checkpoint and a rescue column for records that don't match the table
 
 *Coming soon* - MQTT and more.

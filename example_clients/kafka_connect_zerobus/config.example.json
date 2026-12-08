@@ -1,0 +1,24 @@
+{
+  "name": "zerobus-demo",
+  "config": {
+    "connector.class": "com.databricks.zerobus.kafka.connect.ZerobusSinkConnector",
+    "tasks.max": "3",
+    "topics": "demo_events",
+    "zerobus.endpoint": "${env:ZEROBUS_SERVER_ENDPOINT}",
+    "zerobus.workspace.url": "${env:DATABRICKS_WORKSPACE_URL}",
+    "zerobus.client.id": "${env:DATABRICKS_CLIENT_ID}",
+    "zerobus.client.secret": "${env:DATABRICKS_CLIENT_SECRET}",
+    "zerobus.kafka.bootstrap.servers": "kafka:9092",
+    "zerobus.metadata.enabled": "true",
+    "zerobus.table": "<catalog>.<schema>.demo_events",
+    "zerobus.table.service.warehouse.id": "${env:SQL_WAREHOUSE_ID}",
+    "zerobus.table.service.mode": "sharded",
+    "zerobus.control.topic": "demo-events-control",
+    "zerobus.table.auto.create": "false",
+    "zerobus.schema.evolution.enabled": "false",
+    "zerobus.dlq.table": "<catalog>.<schema>.demo_events_dlq",
+    "zerobus.dlq.include.metadata": "true",
+    "zerobus.dlq.include.key": "false",
+    "zerobus.dlq.oversize.metadata.only": "true"
+  }
+}
