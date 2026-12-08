@@ -1,20 +1,24 @@
-"""Read enriched events line by line, batch them, and write each batch to Zerobus Ingest.
+"""Read enriched events line by line, batch them, and write each batch to Zerobus Ingest with the
+Zerobus Python SDK.
 
-Delivery is at least once. With a file input and a checkpoint file, the checkpoint holds the
-byte offset after the last line that was written or set aside, and it moves only after the
-batch holding that line is accepted. A restart resumes from it, so a batch in flight when the
-process stops is sent again.
+The SDK gets and refreshes the table-scoped OAuth token, and retries and reconnects on transient
+failures. This module sends each batch on one SDK stream, waits for `flush()` (every record of the
+batch acknowledged), and only then moves the checkpoint: the byte offset after the last line that was
+written or set aside. Delivery is at least once: a restart resumes from the checkpoint, so a batch in
+flight when the process stops is sent again.
 """
 
 import json
 import logging
 import os
+import queue
 import threading
 import time
-from dataclasses import dataclass, field
-from typing import Any, Callable, Dict, Iterator, List, Optional, TextIO, Tuple
+from dataclasses import dataclass
+from typing import Callable, Iterator, List, Optional, TextIO, Tuple
 
-from snowplow_zerobus.client import ZerobusError, ZerobusRestClient
+from zerobus.sdk.shared import NonRetriableException, ZerobusException
+
 from snowplow_zerobus.mapper import BadEvent, EventMapper
 
 logger = logging.getLogger("snowplow_zerobus")
@@ -30,7 +34,6 @@ class Stats:
     bad_events: int = 0
     rejected_records: int = 0
     skipped_blank: int = 0
-    extra: Dict[str, Any] = field(default_factory=dict)
 
     def summary(self) -> str:
         return (
@@ -122,8 +125,6 @@ class StreamLines:
         self.stop = stop or threading.Event()
 
     def __iter__(self) -> Iterator[Optional[Tuple[str, int]]]:
-        import queue
-
         q: "queue.Queue[Optional[str]]" = queue.Queue(maxsize=10000)
 
         def read() -> None:
@@ -146,8 +147,7 @@ class StreamLines:
 class Forwarder:
     def __init__(
         self,
-        client: ZerobusRestClient,
-        table: str,
+        open_stream: Callable[[], object],
         mapper: EventMapper,
         *,
         batch_size: int = 200,
@@ -157,12 +157,13 @@ class Forwarder:
         checkpoint: Optional[Checkpoint] = None,
         clock: Callable[[], float] = time.monotonic,
     ):
+        """open_stream returns a new SDK stream, for example
+        `lambda: sdk.create_stream(client_id, client_secret, TableProperties(table))`."""
         if on_bad_record not in BAD_RECORD_MODES:
             raise ValueError(f"on_bad_record must be one of {BAD_RECORD_MODES}, got {on_bad_record!r}")
         if batch_size < 1:
             raise ValueError("batch_size must be at least 1")
-        self.client = client
-        self.table = table
+        self.open_stream = open_stream
         self.mapper = mapper
         self.batch_size = batch_size
         self.flush_interval = flush_interval_seconds
@@ -171,11 +172,10 @@ class Forwarder:
         self.checkpoint = checkpoint or Checkpoint(None)
         self.clock = clock
         self.stats = Stats()
-        self._pending: List[Tuple[Dict[str, Any], str]] = []
+        self.stream = None
+        self._pending: List[Tuple[str, str]] = []  # (JSON record, TSV line)
         self._consumed_offset = self.checkpoint.offset
         self._last_flush = clock()
-
-    # ---- bad records ------------------------------------------------------------------------
 
     def _set_aside(self, reason: str, line: str, error: str) -> None:
         logger.warning(f"set aside one {reason} record: {error[:300]}")
@@ -183,20 +183,47 @@ class Forwarder:
             with open(self.dead_letter_path, "a", encoding="utf-8") as fh:
                 fh.write(json.dumps({"reason": reason, "error": error, "line": line.rstrip("\r\n")}) + "\n")
 
-    # ---- batches ----------------------------------------------------------------------------
+    def _drop_refused(self, exc: ZerobusException, batch: List[Tuple[str, str]], queued: int) -> List[Tuple[str, str]]:
+        """Zerobus Ingest refused a record: the stream is closed, the records before it are acknowledged,
+        and the refused record is the first unacknowledged one. Set it aside and return the rest to resend."""
+        if not (isinstance(exc, NonRetriableException) and "invalid argument" in str(exc).lower()):
+            raise exc
+        try:
+            unacked = len(list(self.stream.get_unacked_records()))
+        except ZerobusException:
+            raise exc from None  # the stream is still open, so nothing was refused
+        if not unacked:
+            raise exc
+        first = queued - unacked
+        self.stats.records_written += first
+        self.stats.rejected_records += 1
+        if self.on_bad_record == "fail":
+            raise exc
+        try:
+            self.stream.close()
+        except ZerobusException:
+            pass  # the stream has already failed
+        self.stream = None
+        self._set_aside("refused", batch[first][1], str(exc))
+        return batch[first + 1 :]
 
     def flush(self) -> None:
-        if self._pending:
-            batch, self._pending = self._pending, []
-            records = [record for record, _ in batch]
-            rejected = self.client.insert_isolating(self.table, records)
+        batch, self._pending = self._pending, []
+        while batch:
+            if self.stream is None:
+                self.stream = self.open_stream()
+            queued = 0
+            try:
+                for record, _ in batch:
+                    self.stream.ingest_record_offset(record)
+                    queued += 1
+                self.stream.flush()  # returns once every record queued so far is acknowledged
+            except ZerobusException as exc:
+                batch = self._drop_refused(exc, batch, queued)
+                continue
+            self.stats.records_written += len(batch)
             self.stats.batches += 1
-            self.stats.records_written += len(records) - len(rejected)
-            for item in rejected:
-                self.stats.rejected_records += 1
-                if self.on_bad_record == "fail":
-                    raise ZerobusError(f"record refused by {self.table}: {item.message}", status=item.status)
-                self._set_aside("refused", batch[item.index][1], item.message)
+            batch = []
         self.checkpoint.save(self._consumed_offset)
         self._last_flush = self.clock()
 
@@ -215,16 +242,24 @@ class Forwarder:
                 raise
             self._set_aside("unreadable", line, str(exc))
             return
-        self._pending.append((record, line))
+        self._pending.append((json.dumps(record, separators=(",", ":")), line))
         if len(self._pending) >= self.batch_size:
             self.flush()
 
     def run(self, lines) -> Stats:
-        for item in lines:
-            if item is not None:
-                self.handle(*item)
-            if self.clock() - self._last_flush >= self.flush_interval:
-                self.flush()
-        self.flush()
+        self.stream = self.open_stream()  # fails fast on a wrong table, endpoint or credentials
+        self._last_flush = self.clock()
+        try:
+            for item in lines:
+                if item is not None:
+                    self.handle(*item)
+                if self.clock() - self._last_flush >= self.flush_interval:
+                    self.flush()
+            self.flush()
+        finally:
+            if self.stream is not None:
+                try:
+                    self.stream.close()
+                except ZerobusException as exc:
+                    logger.warning(f"closing the stream failed: {exc}")
         return self.stats
-

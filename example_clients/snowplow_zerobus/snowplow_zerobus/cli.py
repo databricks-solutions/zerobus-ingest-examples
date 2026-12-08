@@ -14,14 +14,16 @@ import sys
 import threading
 from typing import Any, Dict, List, Optional
 
+from zerobus.sdk.shared import TableProperties, ZerobusException
+from zerobus.sdk.sync import ZerobusSdk
+
 from snowplow_zerobus import __version__
-from snowplow_zerobus.client import ZerobusError, ZerobusRestClient
 from snowplow_zerobus.forwarder import BAD_RECORD_MODES, Checkpoint, FileLines, Forwarder, StreamLines
 from snowplow_zerobus.mapper import EXTRA_FIELDS_MODES, BadEvent, EventMapper
 
 logger = logging.getLogger("snowplow_zerobus")
 
-REQUIRED = ("workspace_url", "workspace_id", "zerobus_endpoint", "table")
+REQUIRED = ("workspace_url", "zerobus_endpoint", "table")
 DEFAULTS: Dict[str, Any] = {
     "input": "-",
     "follow": False,
@@ -30,8 +32,6 @@ DEFAULTS: Dict[str, Any] = {
     "batch_size": 200,
     "flush_interval_seconds": 1.0,
     "max_idle_seconds": None,
-    "max_retries": 5,
-    "request_timeout_seconds": 60,
     "on_bad_record": "dead-letter",
     "extra_fields": "drop",
     "columns": None,
@@ -57,6 +57,8 @@ def load_config(path: Optional[str], overrides: Dict[str, Any]) -> Dict[str, Any
     missing = [k for k in REQUIRED if not cfg.get(k) or "${" in str(cfg.get(k))]
     if missing:
         raise ValueError(f"config is missing {', '.join(missing)}")
+    if len(str(cfg["table"]).split(".")) != 3:
+        raise ValueError("table must be catalog.schema.table")
     if cfg["on_bad_record"] not in BAD_RECORD_MODES:
         raise ValueError(f"on_bad_record must be one of {BAD_RECORD_MODES}")
     if cfg["extra_fields"] not in EXTRA_FIELDS_MODES:
@@ -83,7 +85,7 @@ def parse_args(argv: Optional[List[str]]) -> argparse.Namespace:
     return p.parse_args(argv)
 
 
-def main(argv: Optional[List[str]] = None) -> int:
+def main(argv: Optional[List[str]] = None, sdk_factory=ZerobusSdk) -> int:
     args = parse_args(argv)
     logging.basicConfig(stream=sys.stderr, level=args.log_level.upper(), format="%(asctime)s %(levelname)s %(message)s")
     overrides = {k: v for k, v in vars(args).items() if k not in ("config", "log_level")}
@@ -107,19 +109,10 @@ def main(argv: Optional[List[str]] = None) -> int:
     signal.signal(signal.SIGTERM, on_signal)
     signal.signal(signal.SIGINT, on_signal)
 
-    client = ZerobusRestClient(
-        cfg["workspace_url"],
-        cfg["workspace_id"],
-        cfg["zerobus_endpoint"],
-        client_id,
-        client_secret,
-        timeout_seconds=float(cfg["request_timeout_seconds"]),
-        max_retries=int(cfg["max_retries"]),
-    )
+    sdk = sdk_factory(cfg["zerobus_endpoint"], cfg["workspace_url"])
     checkpoint = Checkpoint(cfg["checkpoint_path"])
     forwarder = Forwarder(
-        client,
-        cfg["table"],
+        lambda: sdk.create_stream(client_id, client_secret, TableProperties(cfg["table"])),
         mapper,
         batch_size=int(cfg["batch_size"]),
         flush_interval_seconds=float(cfg["flush_interval_seconds"]),
@@ -136,7 +129,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     logger.info(f"snowplow_zerobus {__version__}: {cfg['input']} -> {cfg['table']}")
     try:
         stats = forwarder.run(lines)
-    except (ZerobusError, BadEvent) as exc:
+    except (ZerobusException, BadEvent) as exc:
         logger.error(f"stopped: {exc}")
         logger.info(forwarder.stats.summary())
         return 1
