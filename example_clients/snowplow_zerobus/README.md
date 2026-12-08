@@ -79,7 +79,7 @@ The config file is JSON. String values can name environment variables as `${NAME
 
 | Key | Default | Meaning |
 |---|---|---|
-| `workspace_url` | required | Workspace URL, for example `https://<workspace-url>`. The token request goes to `<workspace_url>/oidc/v1/token`. |
+| `workspace_url` | required | Workspace URL, for example `https://<workspace-url>`. The token request goes to `<workspace-url>/oidc/v1/token`. |
 | `workspace_id` | required | Workspace ID, used in the token's `resource`. |
 | `zerobus_endpoint` | required | Zerobus Ingest endpoint, for example `https://<workspace-id>.zerobus.<region>.cloud.databricks.com`. |
 | `table` | required | Target table, `catalog.schema.table`. |
