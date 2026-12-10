@@ -1,0 +1,14 @@
+{
+  "workspace_url": "https://<workspace-url>",
+  "zerobus_endpoint": "https://<workspace-id>.zerobus.<region>.cloud.databricks.com",
+  "table": "<catalog>.<schema>.snowplow_events",
+  "input": "./enriched.tsv",
+  "follow": true,
+  "checkpoint_path": "./checkpoint.json",
+  "dead_letter_path": "./dead-letter.jsonl",
+  "batch_size": 200,
+  "flush_interval_seconds": 1,
+  "max_idle_seconds": null,
+  "on_bad_record": "dead-letter",
+  "extra_fields": "drop"
+}
