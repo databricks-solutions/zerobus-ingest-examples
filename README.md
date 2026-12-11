@@ -41,6 +41,7 @@ In this repo, you will find examples and demos of Zerobus Ingest, a push-based A
 * [LiteLLM Zerobus](./example_clients/litellm_zerobus/) - Log every LiteLLM Gateway request (model, status, tokens, cost, caller, prompt and response) to a Delta table with LiteLLM's built-in `zerobus` callback, with no collector or message bus in between
 * [OpenLIT Zerobus](./example_clients/openlit_zerobus/) - Send OpenLIT traces and metrics from a LangChain app to Delta tables through the OpenTelemetry Collector, which gets and refreshes the OAuth token
 * [Google ADK Zerobus](./example_clients/google_adk_zerobus/) - Send a Google Agent Development Kit (ADK) agent's built-in OpenTelemetry traces into a Delta table through the OpenTelemetry Collector and Zerobus Ingest, with no token code in the agent
+* [LlamaIndex Zerobus](./example_clients/llamaindex_zerobus/) - Send LlamaIndex query-engine spans to Delta tables via Zerobus, through the OpenTelemetry Collector (which gets and refreshes the OAuth token); runs offline with mock models
 
 *Coming soon* - MQTT and more.
 
