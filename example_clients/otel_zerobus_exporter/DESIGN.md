@@ -253,7 +253,13 @@ one row.
 
 - `kind`, `status.code`, and `severity_number` hold the OTLP names (`SPAN_KIND_SERVER`,
   `STATUS_CODE_OK`, `SEVERITY_NUMBER_INFO`). An undefined value is stored as its number.
+  `STATUS_CODE_UNSET` is stored as `NULL`, as the OTLP endpoint stores it.
 - `aggregation_temporality` is `DELTA` or `CUMULATIVE`.
+
+**Empty values** are `NULL`, matching the rows the OTLP endpoint writes for the same data (checked with the
+differential test in section 11): an empty string (for example `trace_state`, `event_name`, `unit`, or a schema
+URL), an empty attribute map, and a zero `observed_time_unix_nano` on a log or `start_time_unix_nano` on a
+metric data point. An empty array (`events`, `links`, `exemplars`) stays an empty array.
 
 **Metrics** ([metric data points][table-ref-metrics], [numeric precision][table-ref-numeric]):
 
@@ -337,11 +343,24 @@ recovery page describes how to deduplicate downstream ([recovery][zb-recovery]).
 
 ### Token refresh
 
-The SDK mints a table-scoped token with the OAuth client-credentials flow and caches it per SDK
-instance. It re-mints 5 minutes before expiry, or at half the lifetime for short tokens
-([`token_cache.go`][sdk-purego-token]), and fresh tokens are fetched on stream creation and recovery
-([recovery][zb-recovery]). Databricks OAuth tokens expire after one hour
-([automatic token refresh][otel-collector-cfg]), so the exporter has no refresh code of its own.
+The token is a table-scoped OAuth token from the client-credentials flow. The SDK's own provider reads at
+most 4,096 bytes of the token response (`maxTokenResponseBytes` in the SDK's
+[`oauth.go`][sdk-purego-oauth]), and token responses can be longer: in testing they were about 4.7 KB, and
+the SDK then failed every stream open with `parse token response: unexpected EOF`. So the exporter opens
+streams with `CreateStreamWithProvider` and its own `HeadersProvider` ([`sdk.go`][sdk-purego-sdk]):
+
+- It sends the same token request as the SDK (client credentials, scope `all-apis`, the
+  `zerobusDirectWriteApi` resource, and the table's Unity Catalog privileges as `authorization_details`),
+  and reads up to 1 MiB of the response.
+- It caches the token per exporter and re-mints 5 minutes before expiry, or at half the lifetime for short
+  tokens, as the SDK's cache does ([`token_cache.go`][sdk-purego-token]).
+- The SDK still decides when to ask: on stream creation and recovery ([recovery][zb-recovery]), and after an
+  authentication rejection, when it calls `Invalidate` first.
+- A `4xx` from the token endpoint is returned as `UNAUTHENTICATED`; a `5xx`, a `429`, or a network error is
+  transient.
+
+Databricks OAuth tokens expire after one hour ([automatic token refresh][otel-collector-cfg]). The provider
+can go once the SDK reads longer token responses.
 The test plan runs past two token lifetimes (section 11).
 
 ### Back-pressure
@@ -524,6 +543,8 @@ comments on issues and pull requests not be AI-generated.
 [sdk-purego-options]: https://github.com/databricks/zerobus-sdk/blob/0808c554751589fd644fefcd8f64c42a6191de1b/purego/zerobus/options.go
 [sdk-purego-stream]: https://github.com/databricks/zerobus-sdk/blob/0808c554751589fd644fefcd8f64c42a6191de1b/purego/zerobus/stream.go
 [sdk-purego-token]: https://github.com/databricks/zerobus-sdk/blob/0808c554751589fd644fefcd8f64c42a6191de1b/purego/internal/auth/token_cache.go
+[sdk-purego-oauth]: https://github.com/databricks/zerobus-sdk/blob/0808c554751589fd644fefcd8f64c42a6191de1b/purego/internal/auth/oauth.go
+[sdk-purego-sdk]: https://github.com/databricks/zerobus-sdk/blob/0808c554751589fd644fefcd8f64c42a6191de1b/purego/zerobus/sdk.go
 [sdk-purego-oauth]: https://github.com/databricks/zerobus-sdk/blob/0808c554751589fd644fefcd8f64c42a6191de1b/purego/internal/auth/oauth.go
 [sdk-purego-core]: https://github.com/databricks/zerobus-sdk/blob/0808c554751589fd644fefcd8f64c42a6191de1b/purego/internal/stream/core.go
 [sdk-purego-auth-reject]: https://github.com/databricks/zerobus-sdk/blob/0808c554751589fd644fefcd8f64c42a6191de1b/purego/internal/transport/headers.go#L161

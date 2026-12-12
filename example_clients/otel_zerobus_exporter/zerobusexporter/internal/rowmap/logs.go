@@ -50,7 +50,9 @@ func logRow(h header, l plog.LogRecord) row {
 		r.str("span_id", sid)
 	}
 	r.u64("time_unix_nano", uint64(l.Timestamp()))
-	r.u64("observed_time_unix_nano", uint64(l.ObservedTimestamp()))
+	if l.ObservedTimestamp() != 0 {
+		r.u64("observed_time_unix_nano", uint64(l.ObservedTimestamp()))
+	}
 	r.str("severity_number", enumName(severityNames, int32(l.SeverityNumber())))
 	r.str("severity_text", l.SeverityText())
 	if body, ok := anyValueJSON(l.Body()); ok {

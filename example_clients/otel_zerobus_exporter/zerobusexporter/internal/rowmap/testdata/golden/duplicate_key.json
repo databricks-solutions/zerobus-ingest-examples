@@ -10,28 +10,18 @@
       "end_time_unix_nano": "0",
       "flags": 0,
       "instrumentation_scope": {
-        "attributes": "{}",
-        "dropped_attributes_count": 0,
-        "name": "",
-        "version": ""
+        "dropped_attributes_count": 0
       },
       "kind": "SPAN_KIND_UNSPECIFIED",
       "name": "dup",
       "resource": {
-        "attributes": "{}",
         "dropped_attributes_count": 0
       },
-      "resource_schema_url": "",
       "span_id": "eee19b7ec3c1b174",
-      "span_schema_url": "",
       "start_time_unix_nano": "1765189800000000000",
-      "status": {
-        "code": "STATUS_CODE_UNSET",
-        "message": ""
-      },
+      "status": {},
       "time": "1765189800000000",
-      "trace_id": "5b8efff798038103d269b633813fc60c",
-      "trace_state": ""
+      "trace_id": "5b8efff798038103d269b633813fc60c"
     }
   ]
 }

@@ -58,6 +58,7 @@ func testConfig(t *testing.T, srv *fakezerobus.Server) *Config {
 	tr := &http.Transport{}
 	t.Cleanup(tr.CloseIdleConnections)
 	cfg.sdkOptions = []zerobus.Option{zerobus.WithTLSConfig(srv.ClientTLS), zerobus.WithHTTPClient(&http.Client{Transport: tr})}
+	cfg.tokenHTTPClient = &http.Client{Transport: tr}
 	return cfg
 }
 

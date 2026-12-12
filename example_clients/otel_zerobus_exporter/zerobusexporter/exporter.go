@@ -57,8 +57,11 @@ type zerobusExporter struct {
 	table      string
 	descriptor []byte
 	appName    string
-	telemetry  *metadata.TelemetryBuilder
-	sigAttr    attribute.KeyValue
+	// tokens is shared by every stream the exporter opens, so a re-open reuses
+	// a token that is still valid.
+	tokens    *tokenProvider
+	telemetry *metadata.TelemetryBuilder
+	sigAttr   attribute.KeyValue
 
 	mu         sync.Mutex
 	cur        *tableStream
@@ -116,8 +119,16 @@ func (e *zerobusExporter) stream() (*tableStream, error) {
 	}
 	sopts := append([]zerobus.StreamOption{zerobus.WithProto(e.descriptor)}, e.cfg.Stream.options()...)
 	sopts = append(sopts, e.cfg.streamOptions...)
-	st, err := sdk.CreateStream(context.Background(), e.table, e.cfg.Auth.ClientID,
-		string(e.cfg.Auth.ClientSecret), sopts...)
+	if e.tokens == nil {
+		tp, tErr := newTokenProvider(e.cfg.WorkspaceURL, e.cfg.Endpoint, e.cfg.Auth.ClientID,
+			string(e.cfg.Auth.ClientSecret), e.cfg.tokenHTTPClient)
+		if tErr != nil {
+			_ = sdk.Close()
+			return nil, consumererror.NewPermanent(tErr)
+		}
+		e.tokens = tp
+	}
+	st, err := sdk.CreateStreamWithProvider(context.Background(), e.table, e.tokens, sopts...)
 	if err != nil {
 		_ = sdk.Close()
 		if zerobus.Retryable(err) {

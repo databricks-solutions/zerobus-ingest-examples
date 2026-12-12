@@ -99,6 +99,8 @@ func spanRow(h header, s ptrace.Span) (row, string) {
 
 	st := r.sub("status")
 	st.str("message", s.Status().Message())
-	st.str("code", enumName(statusCodeNames, int32(s.Status().Code())))
+	if s.Status().Code() != ptrace.StatusCodeUnset {
+		st.str("code", enumName(statusCodeNames, int32(s.Status().Code())))
+	}
 	return r, ""
 }

@@ -94,7 +94,9 @@ func mapMetric(out *Rows, h header, m pmetric.Metric) {
 		r := newRow(pb.Metrics.Row)
 		setTime(r, uint64(ts))
 		h.apply(r)
-		r.u64("start_time_unix_nano", uint64(start))
+		if start != 0 {
+			r.u64("start_time_unix_nano", uint64(start))
+		}
 		r.u64("time_unix_nano", uint64(ts))
 		r.str("name", m.Name())
 		r.str("description", m.Description())

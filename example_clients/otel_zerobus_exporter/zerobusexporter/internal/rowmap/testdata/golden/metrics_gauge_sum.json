@@ -19,20 +19,16 @@
         "value": 3.25
       },
       "instrumentation_scope": {
-        "attributes": "{}",
         "dropped_attributes_count": 0,
-        "name": "app.meter",
-        "version": ""
+        "name": "app.meter"
       },
       "metadata": "{\"meta\":\"data\"}",
-      "metric_schema_url": "",
       "metric_type": "gauge",
       "name": "queue.depth",
       "resource": {
         "attributes": "{\"service.name\":\"checkout\"}",
         "dropped_attributes_count": 0
       },
-      "resource_schema_url": "",
       "service_name": "checkout",
       "start_time_unix_nano": "1796725799000000000",
       "time": "1796725800000000",
@@ -41,34 +37,25 @@
     },
     {
       "date": 20795,
-      "description": "",
       "instrumentation_scope": {
-        "attributes": "{}",
         "dropped_attributes_count": 0,
-        "name": "app.meter",
-        "version": ""
+        "name": "app.meter"
       },
-      "metadata": "{}",
-      "metric_schema_url": "",
       "metric_type": "sum",
       "name": "bytes.total",
       "resource": {
         "attributes": "{\"service.name\":\"checkout\"}",
         "dropped_attributes_count": 0
       },
-      "resource_schema_url": "",
       "service_name": "checkout",
-      "start_time_unix_nano": "0",
       "sum": {
         "aggregation_temporality": "CUMULATIVE",
-        "attributes": "{}",
         "flags": 0,
         "is_monotonic": true,
         "value": 10000000000000000
       },
       "time": "1796725800000000",
-      "time_unix_nano": "1796725800000000000",
-      "unit": ""
+      "time_unix_nano": "1796725800000000000"
     }
   ]
 }

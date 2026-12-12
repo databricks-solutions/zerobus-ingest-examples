@@ -14,7 +14,12 @@ import (
 // attributesJSON encodes an attribute list as the JSON object a VARIANT column
 // takes. Keys are sorted. If a key appears more than once, the last value wins
 // (table reference, "Attribute values").
+//
+// An empty map returns "", which str leaves NULL, as the OTLP endpoint stores it.
 func attributesJSON(m pcommon.Map) string {
+	if m.Len() == 0 {
+		return ""
+	}
 	var b strings.Builder
 	writeMap(&b, m)
 	return b.String()

@@ -26,7 +26,6 @@
       "kind": "SPAN_KIND_SERVER",
       "links": [
         {
-          "attributes": "{}",
           "dropped_attributes_count": 0,
           "flags": 1,
           "span_id": "eee19b7ec3c1b173",

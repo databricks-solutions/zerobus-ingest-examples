@@ -7,18 +7,14 @@
       "event_name": "cart.update",
       "flags": 1,
       "instrumentation_scope": {
-        "attributes": "{}",
         "dropped_attributes_count": 0,
-        "name": "app.logger",
-        "version": ""
+        "name": "app.logger"
       },
       "log_schema_url": "https://opentelemetry.io/schemas/1.27.0",
-      "observed_time_unix_nano": "0",
       "resource": {
         "attributes": "{\"service.name\":\"checkout\"}",
         "dropped_attributes_count": 0
       },
-      "resource_schema_url": "",
       "service_name": "checkout",
       "severity_number": "SEVERITY_NUMBER_INFO",
       "severity_text": "INFO",

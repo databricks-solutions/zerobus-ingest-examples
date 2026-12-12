@@ -82,7 +82,13 @@ func (r row) fd(name string) protoreflect.FieldDescriptor {
 	return fd
 }
 
-func (r row) str(name, v string)       { r.m.Set(r.fd(name), protoreflect.ValueOfString(v)) }
+// str sets a STRING or VARIANT column. An empty string is left NULL, as the
+// OTLP endpoint stores it.
+func (r row) str(name, v string) {
+	if v != "" {
+		r.m.Set(r.fd(name), protoreflect.ValueOfString(v))
+	}
+}
 func (r row) i64(name string, v int64) { r.m.Set(r.fd(name), protoreflect.ValueOfInt64(v)) }
 func (r row) i32(name string, v int32) { r.m.Set(r.fd(name), protoreflect.ValueOfInt32(v)) }
 func (r row) f64(name string, v float64) {

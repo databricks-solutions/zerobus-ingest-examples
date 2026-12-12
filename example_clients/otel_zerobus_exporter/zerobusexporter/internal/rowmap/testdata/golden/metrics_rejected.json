@@ -8,31 +8,22 @@
   "rows": [
     {
       "date": 20795,
-      "description": "",
       "gauge": {
-        "attributes": "{}",
         "flags": 1
       },
       "instrumentation_scope": {
-        "attributes": "{}",
         "dropped_attributes_count": 0,
-        "name": "app.meter",
-        "version": ""
+        "name": "app.meter"
       },
-      "metadata": "{}",
-      "metric_schema_url": "",
       "metric_type": "gauge",
       "name": "gauge",
       "resource": {
         "attributes": "{\"service.name\":\"checkout\"}",
         "dropped_attributes_count": 0
       },
-      "resource_schema_url": "",
       "service_name": "checkout",
-      "start_time_unix_nano": "0",
       "time": "1796725800000000",
-      "time_unix_nano": "1796725800000000000",
-      "unit": ""
+      "time_unix_nano": "1796725800000000000"
     }
   ]
 }

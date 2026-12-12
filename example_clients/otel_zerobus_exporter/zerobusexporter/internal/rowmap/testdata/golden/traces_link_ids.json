@@ -2,7 +2,6 @@
   "rejected": {},
   "rows": [
     {
-      "attributes": "{}",
       "date": 20795,
       "dropped_attributes_count": 0,
       "dropped_events_count": 0,
@@ -18,12 +17,10 @@
       "kind": "SPAN_KIND_SERVER",
       "links": [
         {
-          "attributes": "{}",
           "dropped_attributes_count": 0,
           "flags": 0,
           "span_id": "0000000000000000",
-          "trace_id": "00000000000000000000000000000000",
-          "trace_state": ""
+          "trace_id": "00000000000000000000000000000000"
         }
       ],
       "name": "GET /cart",

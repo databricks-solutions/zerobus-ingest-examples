@@ -7,24 +7,18 @@
       "date": 20795,
       "description": "a metric",
       "instrumentation_scope": {
-        "attributes": "{}",
         "dropped_attributes_count": 0,
-        "name": "app.meter",
-        "version": ""
+        "name": "app.meter"
       },
       "metadata": "{\"meta\":\"data\"}",
-      "metric_schema_url": "",
       "metric_type": "summary",
       "name": "rpc.duration",
       "resource": {
         "attributes": "{\"service.name\":\"checkout\"}",
         "dropped_attributes_count": 0
       },
-      "resource_schema_url": "",
       "service_name": "checkout",
-      "start_time_unix_nano": "0",
       "summary": {
-        "attributes": "{}",
         "count": "10",
         "flags": 0,
         "quantile_values": [

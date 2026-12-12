@@ -11,7 +11,6 @@
       "description": "a metric",
       "histogram": {
         "aggregation_temporality": "DELTA",
-        "attributes": "{}",
         "bucket_counts": [
           "1",
           "1",
@@ -28,22 +27,17 @@
         "sum": 6
       },
       "instrumentation_scope": {
-        "attributes": "{}",
         "dropped_attributes_count": 0,
-        "name": "app.meter",
-        "version": ""
+        "name": "app.meter"
       },
       "metadata": "{\"meta\":\"data\"}",
-      "metric_schema_url": "",
       "metric_type": "histogram",
       "name": "latency",
       "resource": {
         "attributes": "{\"service.name\":\"checkout\"}",
         "dropped_attributes_count": 0
       },
-      "resource_schema_url": "",
       "service_name": "checkout",
-      "start_time_unix_nano": "0",
       "time": "1796725800000000",
       "time_unix_nano": "1796725800000000000",
       "unit": "1"
@@ -53,7 +47,6 @@
       "description": "a metric",
       "histogram": {
         "aggregation_temporality": "DELTA",
-        "attributes": "{}",
         "bucket_counts": [
           "1"
         ],
@@ -65,22 +58,17 @@
         "sum": 1
       },
       "instrumentation_scope": {
-        "attributes": "{}",
         "dropped_attributes_count": 0,
-        "name": "app.meter",
-        "version": ""
+        "name": "app.meter"
       },
       "metadata": "{\"meta\":\"data\"}",
-      "metric_schema_url": "",
       "metric_type": "histogram",
       "name": "latency",
       "resource": {
         "attributes": "{\"service.name\":\"checkout\"}",
         "dropped_attributes_count": 0
       },
-      "resource_schema_url": "",
       "service_name": "checkout",
-      "start_time_unix_nano": "0",
       "time": "1796725800000000",
       "time_unix_nano": "1796725800000000000",
       "unit": "1"
@@ -90,38 +78,30 @@
       "description": "a metric",
       "histogram": {
         "aggregation_temporality": "DELTA",
-        "attributes": "{}",
         "count": "2",
         "flags": 0,
         "sum": 3
       },
       "instrumentation_scope": {
-        "attributes": "{}",
         "dropped_attributes_count": 0,
-        "name": "app.meter",
-        "version": ""
+        "name": "app.meter"
       },
       "metadata": "{\"meta\":\"data\"}",
-      "metric_schema_url": "",
       "metric_type": "histogram",
       "name": "latency",
       "resource": {
         "attributes": "{\"service.name\":\"checkout\"}",
         "dropped_attributes_count": 0
       },
-      "resource_schema_url": "",
       "service_name": "checkout",
-      "start_time_unix_nano": "0",
       "time": "1796725800000000",
       "time_unix_nano": "1796725800000000000",
       "unit": "1"
     },
     {
       "date": 20795,
-      "description": "",
       "exponential_histogram": {
         "aggregation_temporality": "CUMULATIVE",
-        "attributes": "{}",
         "count": "6",
         "flags": 0,
         "negative_bucket": {
@@ -143,25 +123,18 @@
         "zero_threshold": 0.001
       },
       "instrumentation_scope": {
-        "attributes": "{}",
         "dropped_attributes_count": 0,
-        "name": "app.meter",
-        "version": ""
+        "name": "app.meter"
       },
-      "metadata": "{}",
-      "metric_schema_url": "",
       "metric_type": "exponential_histogram",
       "name": "latency.exp",
       "resource": {
         "attributes": "{\"service.name\":\"checkout\"}",
         "dropped_attributes_count": 0
       },
-      "resource_schema_url": "",
       "service_name": "checkout",
-      "start_time_unix_nano": "0",
       "time": "1796725800000000",
-      "time_unix_nano": "1796725800000000000",
-      "unit": ""
+      "time_unix_nano": "1796725800000000000"
     }
   ]
 }

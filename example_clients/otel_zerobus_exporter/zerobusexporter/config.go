@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"net"
+	"net/http"
 	"net/url"
 	"strings"
 	"time"
@@ -42,8 +43,9 @@ type Config struct {
 
 	// sdkOptions and streamOptions are extra SDK options, set by tests only
 	// (for example the fake server's TLS settings).
-	sdkOptions    []zerobus.Option
-	streamOptions []zerobus.StreamOption
+	sdkOptions      []zerobus.Option
+	streamOptions   []zerobus.StreamOption
+	tokenHTTPClient *http.Client
 }
 
 // AuthConfig holds OAuth machine-to-machine credentials.
