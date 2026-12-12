@@ -4,14 +4,14 @@ This example is a prototype OpenTelemetry Collector exporter, `zerobus`, that wr
 
 ## Overview
 
-You configure one `zerobus` exporter with one service principal and one table per signal. For each table, the exporter gets an OAuth token scoped to that table, caches it, and gets another one before it expires. It maps each OpenTelemetry record to a row of the documented table schema and writes it as a protobuf record over a stream. An export succeeds only after Zerobus confirms that the batch is durable.
+You configure one `zerobus` exporter with one service principal and one table per signal. For each table, the exporter gets an OAuth token scoped to that table and caches it. The SDK asks for the token when it opens or recovers a stream, and the exporter gets a new one when the cached token is within 5 minutes of expiry or after an authentication error. It maps each OpenTelemetry record to a row of the documented table schema and writes it as a protobuf record over a stream. An export succeeds only after Zerobus confirms that the batch is durable.
 
 Use this example to try the exporter, build it into your own Collector distribution, or review it as a starting point for a component proposal to OpenTelemetry Collector Contrib. The component's stability is `development`: its configuration and behavior can change.
 
 The folder holds:
 
 - `zerobusexporter/`: the exporter, a Go module in Collector Contrib's component layout, with its own [README](zerobusexporter/README.md).
-- `builder-config.yaml`: the OCB manifest for `otelcol-zerobus` (the OTLP receiver, the batch processor, and the `zerobus` and `debug` exporters).
+- `builder-config.yaml`: the OCB manifest for `otelcol-zerobus`, with the OpenTelemetry Protocol (OTLP) receiver, the batch processor, and the `zerobus` and `debug` exporters.
 - `Dockerfile`: builds `otelcol-zerobus` and runs it on a distroless base image, with both base images pinned by digest.
 - `config.example.yaml` and `.env.example`: the Collector configuration and its variables, placeholders only.
 - `sql/create_tables.sql`: the three tables and their grants.
@@ -45,7 +45,7 @@ The folder holds:
 
 - One `otlp` receiver, with gRPC on `127.0.0.1:4317` and HTTP on `127.0.0.1:4318`.
 - One `batch` processor.
-- One `zerobus` exporter with the endpoint, the workspace URL, the client ID and secret, and one table per signal.
+- One `zerobus` exporter with the endpoint, the workspace URL, the service principal's application ID and OAuth secret, and one table per signal.
 - A traces, a logs, and a metrics pipeline, each from `otlp` through `batch` to `zerobus`.
 
 Every other exporter key (stream options, `timeout`, `sending_queue`, and `retry_on_failure`) keeps its default. The [exporter README](zerobusexporter/README.md#configuration) lists every key with its default.
@@ -85,7 +85,7 @@ Every other exporter key (stream options, `timeout`, `sending_queue`, and `retry
 
    The log line `Everything is ready. Begin running and processing data.` means that the receiver is listening on `127.0.0.1:4317` and `127.0.0.1:4318`. If `grep` prints nothing, wait a few seconds and run `docker logs` again.
 
-   The log also has one `Pipeline has both a batch processor and an exporter with batching enabled` warning per pipeline. It is expected: `config.example.yaml` keeps the `batch` processor, and the exporter's sending queue batches too. To batch only once, remove `batch` from the pipelines.
+   The log also has one `Pipeline has both a batch processor and an exporter with batching enabled` warning per pipeline. It is expected: `config.example.yaml` keeps the `batch` processor, and the exporter's sending queue batches too. To batch only in the exporter, remove `batch` from the pipelines.
 
 6. Send test data. Pick a service name, such as `zerobus-quickstart`, and pass it to the script:
 
@@ -130,7 +130,7 @@ Every other exporter key (stream options, `timeout`, `sending_queue`, and `retry
 
 ## Schema
 
-The exporter writes the documented OpenTelemetry v2 tables: the DDL is on [Create target tables in Unity Catalog](https://docs.databricks.com/aws/en/ingestion/opentelemetry/configure#create-target-tables-in-unity-catalog), and the column rules are on the [OpenTelemetry table reference](https://docs.databricks.com/aws/en/ingestion/opentelemetry/table-reference). `sql/create_tables.sql` holds the same three `CREATE TABLE` statements.
+The exporter writes the documented OpenTelemetry v2 tables: the data definition language (DDL) statements are on [Create target tables in Unity Catalog](https://docs.databricks.com/aws/en/ingestion/opentelemetry/configure#create-target-tables-in-unity-catalog), and the column rules are on the [OpenTelemetry table reference](https://docs.databricks.com/aws/en/ingestion/opentelemetry/table-reference). `sql/create_tables.sql` holds the same three `CREATE TABLE` statements.
 
 | Table | One row per | Main columns |
 | :---- | :---- | :---- |

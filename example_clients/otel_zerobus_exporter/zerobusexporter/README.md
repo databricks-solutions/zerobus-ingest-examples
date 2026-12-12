@@ -20,21 +20,22 @@ that Databricks documents, as protobuf records over the
 [Zerobus pure-Go SDK](https://github.com/databricks/zerobus-sdk/tree/0808c554751589fd644fefcd8f64c42a6191de1b/purego)
 `purego/v0.1.0` gRPC streams. It needs no cgo.
 
-The exporter:
+The exporter does the following:
 
-- gets an OAuth token scoped to each table from the service principal's client credentials, caches
-  it, and gets another one 5 minutes before it expires.
-- maps each record to a row of the documented v2 schema, and leaves out records that break a
+- Gets an OAuth token scoped to each table from the service principal's client credentials, and
+  caches it. The SDK asks for the token when it opens or recovers a stream, and the exporter gets a
+  new one when the cached token is within 5 minutes of expiry or after an authentication error.
+- Maps each record to a row of the documented v2 schema, and leaves out records that break a
   [documented rejection rule](https://docs.databricks.com/aws/en/ingestion/opentelemetry/table-reference#rejected-records),
   counting them in `otelcol_exporter_zerobus_rejected_items`.
-- returns success for a batch only after Zerobus Ingest acknowledges its last offset, which means
+- Returns success for a batch only after Zerobus Ingest acknowledges its last offset, which means
   the records are durable ([offsets](https://docs.databricks.com/aws/en/ingestion/zerobus-message-blocking#what-is-an-offset)).
-- uses [exporterhelper](https://github.com/open-telemetry/opentelemetry-collector/tree/v0.166.0/exporter/exporterhelper)
+- Uses [exporterhelper](https://github.com/open-telemetry/opentelemetry-collector/tree/v0.166.0/exporter/exporterhelper)
   for the sending queue, batching, timeout, and retries.
 
 ## Prerequisites
 
-- The three tables, created with the DDL on
+- The three tables, created with the `CREATE TABLE` statements on
   [Create target tables in Unity Catalog](https://docs.databricks.com/aws/en/ingestion/opentelemetry/configure#create-target-tables-in-unity-catalog).
   Zerobus Ingest doesn't create or change tables.
 - A service principal with an OAuth secret that has the `all-apis` scope
@@ -51,7 +52,7 @@ The exporter:
 | `endpoint` | yes | none | The Zerobus Ingest endpoint, with `https://`, for example `https://<workspace-id>.zerobus.<region>.cloud.databricks.com` |
 | `workspace_url` | yes | none | The workspace URL, with `https://`. The token URL is `<workspace_url>/oidc/v1/token` |
 | `auth.client_id` | yes | none | The service principal's application ID |
-| `auth.client_secret` | yes | none | The service principal's OAuth secret. Never logged |
+| `auth.client_secret` | yes | none | The service principal's OAuth secret. The exporter doesn't log it |
 | `traces.table`, `logs.table`, `metrics.table` | one for each signal in a pipeline | none | The table, `<catalog>.<schema>.<table>` |
 | `stream.max_inflight` | no | SDK default | The SDK's `WithMaxInflight` |
 | `stream.max_buffered_bytes` | no | SDK default | The SDK's `WithMaxBufferedPayloadBytes` |
@@ -64,8 +65,8 @@ The exporter:
 | `retry_on_failure` | no | exporterhelper default | exporterhelper's retry settings |
 
 Validation rejects a missing endpoint or workspace URL, an endpoint without `https://`, a workspace
-URL without `https://` (plain `http://` is allowed only for a loopback host), an empty client ID or
-secret, a table name that isn't three dot-separated parts, no table at all, and a `max_size` of more than
+URL without `https://` (plain `http://` is allowed only for a loopback host), an empty `auth.client_id` or
+`auth.client_secret`, a table name that isn't three dot-separated parts, no table at all, and a `max_size` of more than
 100,000.
 
 ## Example configuration
@@ -131,26 +132,27 @@ table. [documentation.md](documentation.md) has the generated reference.
 ## Known limitations
 
 - **Stability:** `development`. Configuration and behavior can change.
-- **The exporter fetches its own tokens.** The pure-Go SDK `v0.1.0` reads at most 4,096 bytes of the
-  OAuth token response (`maxTokenResponseBytes` in
+- **Own token fetch:** the exporter fetches its own tokens. The pure-Go SDK `v0.1.0` reads at most
+  4,096 bytes of the OAuth token response (`maxTokenResponseBytes` in
   [`oauth.go`](https://github.com/databricks/zerobus-sdk/blob/0808c554751589fd644fefcd8f64c42a6191de1b/purego/internal/auth/oauth.go)),
   and token responses can be longer, so stream opens through the SDK's own token code can fail with
   `parse token response: unexpected EOF`. The exporter opens streams with the SDK's public
   `CreateStreamWithProvider` and its own headers provider (`tokenprovider.go`), which sends the same
   token request and reads up to 1 MiB of the response. The SDK still decides when to ask for a token:
-  on stream creation and recovery, and after an authentication error. The provider can go once the SDK
+  on stream creation and recovery, and after an authentication error. The provider can go after the SDK
   reads token responses over 4,096 bytes.
-- **`record_id` is `NULL`.** The table reference describes `record_id` as a system-generated ID
-  ([table schema](https://docs.databricks.com/aws/en/ingestion/opentelemetry/table-reference#table-schema)),
-  and the exporter doesn't generate one.
-- **At-least-once delivery.** A retry after a lost acknowledgment can write a record twice. The
+- **`record_id`:** the exporter writes `NULL` and doesn't generate an ID. The table reference
+  describes `record_id` as a system-generated ID
+  ([table schema](https://docs.databricks.com/aws/en/ingestion/opentelemetry/table-reference#table-schema)).
+- **At-least-once delivery:** a retry after a lost acknowledgment can write a record twice. The
   [recovery page](https://docs.databricks.com/aws/en/ingestion/zerobus-recovery) describes how to
   deduplicate.
-- **In-memory queue.** The sending queue has no storage by default, so batches still in the queue are
-  lost if the process is killed. exporterhelper's `sending_queue.storage` takes a storage extension.
+- **In-memory queue:** the sending queue has no storage by default, so batches still in the queue are
+  lost if the process stops without a clean shutdown. exporterhelper's `sending_queue.storage` takes a
+  storage extension.
 - **Not supported:** profiles (no documented table), external identity provider federation (not in
   either Go SDK release), and table creation (Zerobus Ingest doesn't create tables).
-- **One stream per table,** shared by the queue consumers.
+- **Streams:** one stream per table, shared by the queue consumers.
 
 [DESIGN.md](../DESIGN.md) gives the full design, and [CONTRIBUTING-UPSTREAM.md](../CONTRIBUTING-UPSTREAM.md)
 lists what is left before a donation to OpenTelemetry Collector Contrib.

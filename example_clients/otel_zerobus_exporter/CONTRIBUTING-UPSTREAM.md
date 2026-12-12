@@ -2,8 +2,8 @@
 
 This page lists the steps to propose the Zerobus Ingest exporter in `zerobusexporter/` to
 [opentelemetry-collector-contrib](https://github.com/open-telemetry/opentelemetry-collector-contrib),
-and checks each contrib requirement against this folder. Each requirement is marked **Met** or
-**Gap**, with the contrib document it comes from. The person who submits the component does every
+and checks each contrib requirement against this folder. Each requirement is marked Met or
+Gap, with the contrib document it comes from. The person who submits the component does every
 step on this page. `DESIGN.md` is the design, written in the shape of the donation issue.
 
 Contrib's own guide is [Donating new components](https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/docs/new-components.md).
@@ -15,28 +15,29 @@ question Q9). Steps 1 and 2 apply either way.
 
 ## Steps
 
-1. **Publish the component outside contrib.** Tag the module so that it can be fetched as a Go module
+1. Publish the component outside contrib. Tag the module so that it can be fetched as a Go module
    ([Publishing your component](https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/docs/new-components.md#publishing-your-component)).
    The module path is
    `github.com/databricks-solutions/zerobus-ingest-examples/example_clients/otel_zerobus_exporter/zerobusexporter`,
    so its tag is `example_clients/otel_zerobus_exporter/zerobusexporter/v<version>`.
-2. **List it in the registry** and gather usage
+2. List it in the registry and gather usage
    ([Distributing your component](https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/docs/new-components.md#distributing-your-component),
    [adding to the registry](https://opentelemetry.io/ecosystem/registry/adding/)). Contrib asks for
    usage outside the repository before a donation.
-3. **Settle the license and the CLA** (checklist rows 13 and 14). Contrib is under Apache-2.0, and
-   commits need a signed CNCF CLA.
-4. **Find a sponsor and code owners**
+3. Settle the license and the contributor license agreement (CLA), as in checklist rows 13 and 14.
+   Contrib is under Apache-2.0, and commits need a CLA signed with the Cloud Native Computing
+   Foundation (CNCF).
+4. Find a sponsor and code owners
    ([Adding your component to the opentelemetry-collector-contrib repository](https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/docs/new-components.md#adding-your-component-to-the-opentelemetry-collector-contrib-repository)).
    The sponsor is a contrib approver or maintainer from a different company than the submitter, who
    agrees to review the code. The guide names the `#otel-collector-dev` CNCF Slack channel and the
-   Collector SIG meetings as the places to ask. The component needs at least three code owners, one
+   Collector special interest group (SIG) meetings as the places to ask. The component needs at least three code owners, one
    of them an approver or maintainer.
-5. **Open the new-component issue** with the
+5. Open the new-component issue with the
    [component donation form](https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/.github/ISSUE_TEMPLATE/new_component.yaml).
    `DESIGN.md` section 13 has short answers for each field, as a starting point only: contrib's rules
    on AI-assisted contributions (checklist row 15) mean that the submitter writes the final text.
-6. **After the issue is accepted, send the donation PRs**
+6. After the issue is accepted, send the donation pull requests (PRs)
    ([Donation](https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/docs/new-components.md#donation)):
    - first PR: the structure (README, configuration, factory), with stability `development`, after
      the guide's `make` targets pass, from `make checkdoc` through `make addlicense`.
@@ -44,7 +45,7 @@ question Q9). Steps 1 and 2 apply either way.
      is over the recommended size.
    - last PR: stability `alpha`, `contrib` in `metadata.yaml` `distributions`, and the component in
      `cmd/otelcontribcol/builder-config.yaml`.
-7. **Ship it in a distribution.** At `alpha`, the component can go into the `otelcol-contrib`
+7. Ship it in a distribution. At `alpha`, the component can go into the `otelcol-contrib`
    distribution through its
    [release manifest](https://github.com/open-telemetry/opentelemetry-collector-releases/blob/main/distributions/otelcol-contrib/manifest.yaml)
    in opentelemetry-collector-releases
@@ -71,7 +72,7 @@ question Q9). Steps 1 and 2 apply either way.
 | 13 | Apache-2.0, with the `Copyright The OpenTelemetry Authors` and `SPDX-License-Identifier: Apache-2.0` header (`make addlicense`) | Gap | This folder is under the repository's [LICENSE.md](https://github.com/databricks-solutions/zerobus-ingest-examples/blob/main/LICENSE.md), not Apache-2.0, and its Go files carry no license header. Relicensing or donating the code under Apache-2.0 is the owner's decision | [contrib LICENSE](https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/LICENSE), [Donation](https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/docs/new-components.md#donation) |
 | 14 | A signed CNCF CLA for every commit author, checked by EasyCLA | Gap | The submitter signs it. EasyCLA fails on a `Co-authored-by:` trailer that names an account without a signed CLA, and the commits in this repository carry one | [AGENTS.md](https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/AGENTS.md) |
 | 15 | AI-assisted contributions: the submitter writes the PR description and every issue or PR comment, checks the "I, a human, wrote this pull request description myself" box, and discloses AI help with an `Assisted-by:` trailer, not `Co-authored-by:` | Gap | The code and these documents were written with AI help, so the donation PRs need their own human-written descriptions, comments, and commit trailers | [AI-assisted contributions](https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/CONTRIBUTING.md#ai-assisted-contributions), [AGENTS.md](https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/AGENTS.md), [PR template](https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/.github/pull_request_template.md) |
-| 16 | Code that reviewers can align with the repository's practices | Gap | The exporter fetches its own OAuth tokens (`tokenprovider.go`), because the pure-Go SDK `v0.1.0` reads at most 4,096 bytes of the token response ([`oauth.go`](https://github.com/databricks/zerobus-sdk/blob/0808c554751589fd644fefcd8f64c42a6191de1b/purego/internal/auth/oauth.go)). Reviewers can ask why a component carries its own OAuth client. The provider can go once the SDK reads token responses over 4,096 bytes | [Donation](https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/docs/new-components.md#donation) |
+| 16 | Code that reviewers can align with the repository's practices | Gap | The exporter fetches its own OAuth tokens (`tokenprovider.go`), because the pure-Go SDK `v0.1.0` reads at most 4,096 bytes of the token response ([`oauth.go`](https://github.com/databricks/zerobus-sdk/blob/0808c554751589fd644fefcd8f64c42a6191de1b/purego/internal/auth/oauth.go)). Reviewers can ask why a component carries its own OAuth client. The provider can go after the SDK reads token responses over 4,096 bytes | [Donation](https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/docs/new-components.md#donation) |
 | 17 | No known vulnerability in the module's dependencies (contrib runs `govulncheck` for every module) | Gap | The module pins `golang.org/x/net` `v0.63.0`, and `govulncheck` reports GO-2026-7051 and GO-2026-7052 in it, both fixed in `v0.64.0`. Move the pin to `v0.64.0` and run `govulncheck` again | [Makefile.Common](https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/Makefile.Common) |
 | 18 | Portable code that builds with `CGO_ENABLED=0` | Met | The pure-Go SDK needs no cgo, and the distribution builds with `CGO_ENABLED=0` | [Portable Code](https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/CONTRIBUTING.md#portable-code), [contrib Makefile](https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/v0.166.0/Makefile) |
 | 19 | A changelog entry for each PR | Gap | Written in contrib with its `.chloggen` tooling, on each donation PR | [Changelog](https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/CONTRIBUTING.md#changelog) |

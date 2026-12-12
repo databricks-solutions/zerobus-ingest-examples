@@ -13,12 +13,13 @@ and `ac976a2` for `go/v1.8.0`.
 `zerobusexporter` writes OpenTelemetry traces, logs, and metrics from the Collector into Unity Catalog
 Delta tables through Zerobus Ingest, using the Zerobus pure-Go SDK's persistent gRPC streams.
 It writes one row per span, log record, and metric data point into the three OpenTelemetry tables
-that Databricks documents ([table DDL][otel-tables], [table reference][table-ref]).
-It handles OAuth itself: you give it one service principal and three table names, and it mints,
-caches, and refreshes a token scoped to each table.
+that Databricks documents ([data definition language (DDL)][otel-tables], [table reference][table-ref]).
+It handles OAuth itself: you give it one service principal and three table names. It fetches and
+caches a token scoped to each table with its own token provider, which it passes to the SDK's public
+`CreateStreamWithProvider`, and the SDK decides when to ask for a token (section 7).
 
 Before building it, the component has to be judged against the documented route: the stock `otlp`
-exporter plus the `oauth2client` extension, pointed at the Zerobus Ingest OTLP endpoint. That route
+exporter plus the `oauth2client` extension, pointed at the Zerobus Ingest OpenTelemetry Protocol (OTLP) endpoint. That route
 works and is Generally Available ([release stages][zb-stages]). Section 3 compares the two plainly.
 
 ## 2. Problem and who it is for
@@ -27,7 +28,7 @@ Zerobus Ingest is a Databricks service that writes records pushed by clients str
 Catalog Delta tables ([concepts][zb-concepts]). It has an OTLP endpoint over gRPC and HTTP/protobuf
 that maps OTLP into three fixed table schemas ([overview][otel-overview], [table reference][table-ref]).
 
-Today a Collector user sends to it as follows ([Collector configuration][otel-collector-cfg]):
+A Collector user sends to it as follows ([Collector configuration][otel-collector-cfg]):
 
 - one `otlp` (or `otlphttp`) exporter per signal, because each request can target only one table,
   set by the `x-databricks-zerobus-table-name` header ([limitations][otel-limits], [headers][otel-headers]);
@@ -41,12 +42,12 @@ so refresh has to be right too.
 
 Who it is for:
 
-- **Platform and observability teams on Databricks** who run a Collector gateway or agent and want
-  their telemetry queryable in Unity Catalog, with one exporter block per pipeline.
-- **Collector distribution builders** who want a single component that reports Databricks-specific
+- **Platform and observability teams on Databricks:** teams that run a Collector gateway or agent and
+  want their telemetry queryable in Unity Catalog, with one exporter block per pipeline.
+- **Collector distribution builders:** builders who want a single component that reports Databricks-specific
   errors (missing grants, wrong table schema) clearly, rather than generic gRPC errors from `otlp`.
-- **High-volume senders**, where persistent streams with durability acknowledgments fit better than
-  unary OTLP requests (section 3).
+- **High-volume senders:** senders for whom persistent streams with durability acknowledgments fit
+  better than unary OTLP requests (section 3).
 
 It is not for applications that send OTLP directly from an SDK without a Collector. They keep using
 the OTLP endpoint.
@@ -62,8 +63,8 @@ mapping that the OTLP endpoint does on the server. This section lists both sides
 |---|---|---|
 | Release stage on the Databricks side | OTLP interface: Generally Available ([release stages][zb-stages]) | gRPC SDK interface and Protocol Buffers format: Generally Available ([release stages][zb-stages]). The pure-Go SDK itself is `v0.1.0` ([release][sdk-purego-release]) |
 | Components per three signals | 3 exporters + 3 extensions ([config][otel-collector-cfg]) | 1 exporter with a `traces`, `logs`, and `metrics` table each |
-| Token scoping | You write `authorization_details` JSON per table ([config][otel-collector-cfg]) | The SDK builds the same per-table `unity_catalog_privileges` request from the table name ([`oauth.go`][sdk-purego-oauth]) |
-| Token refresh | `oauth2client` refreshes before expiry ([config][otel-collector-cfg]) | The SDK caches the token and re-mints it 5 minutes before expiry ([`token_cache.go`][sdk-purego-token]), and on stream creation and recovery ([recovery][zb-recovery]) |
+| Token scoping | You write `authorization_details` JSON per table ([config][otel-collector-cfg]) | The exporter's token provider builds the same per-table `unity_catalog_privileges` request from the table name as the SDK does ([`oauth.go`][sdk-purego-oauth], section 7) |
+| Token refresh | `oauth2client` refreshes before expiry ([config][otel-collector-cfg]) | The exporter's own token provider, passed to the SDK's public `CreateStreamWithProvider` ([`sdk.go`][sdk-purego-sdk]), caches the token and mints a new one when it is within 5 minutes of expiry. The SDK decides when to ask: on stream creation and recovery ([recovery][zb-recovery]), and after an authentication rejection (section 7) |
 | pdata to row mapping | Done by the server, documented in the [table reference][table-ref] | Done by the exporter: it must reproduce the [table reference][table-ref] (section 6) |
 | Bad records | Partial success: valid records land, the response counts rejected ones ([partial success][otel-partial]) | The exporter applies the documented [rejection rules][table-ref-rejected] before sending and reports the count (section 7) |
 | Durability confirmation | Not stated on the OTLP pages (open question Q2) | An acknowledged offset means the record is durable ([offsets][zb-ack]) |
@@ -78,7 +79,7 @@ design takes that route away.
 When the native exporter is the better choice: many Collectors to configure, high-volume gateways,
 or a need for confirmed durability per batch.
 
-Upstream reviewers will ask exactly this question, because the issue form asks for
+Upstream reviewers are likely to ask this question, because the issue form asks for
 "components covering similar use cases" ([issue form][contrib-template]). The answer in section 13
 lists `otlpexporter`, `otlphttpexporter`, `otelarrowexporter`, and `oauth2clientauthextension`.
 
@@ -94,11 +95,11 @@ There are two Go SDKs in [databricks/zerobus-sdk][sdk-repo]:
 - `go/` ([`go/v1.8.0`][sdk-go]) wraps the Rust SDK through cgo and links a prebuilt static library.
   It needs CGO enabled and a C compiler ([Go SDK README][sdk-go]).
 - `purego/` ([`purego/v0.1.0`][sdk-purego]) speaks gRPC directly, needs no cgo and no native
-  libraries, and requires Go 1.25 or later ([go.mod][sdk-purego-gomod]).
+  libraries, and requires Go 1.25 and above ([go.mod][sdk-purego-gomod]).
 
 Contrib builds its distribution with `CGO_ENABLED=0` ([contrib Makefile][contrib-makefile]), and the
-Collector Builder disables cgo by default ([OCB README][ocb]). The cgo SDK can't ship in contrib, so
-the pick is the **pure-Go SDK**.
+OpenTelemetry Collector Builder (OCB) disables cgo by default ([OCB README][ocb]). The cgo SDK can't ship in contrib, so
+the pick is the pure-Go SDK.
 
 What the pure-Go SDK gives the exporter ([`purego/v0.1.0`][sdk-purego], [options][sdk-purego-options], [stream][sdk-purego-stream]):
 
@@ -121,7 +122,7 @@ the fallback if option A's mapping can't match the server's rows (open questions
 
 ### Option C: OTLP Arrow (OpenTelemetry Arrow Protocol)
 
-The [otel-arrow][otel-arrow] project defines OTAP, which streams telemetry as Arrow record batches
+The [otel-arrow][otel-arrow] project defines the OpenTelemetry Arrow Protocol (OTAP), which streams telemetry as Arrow record batches
 over gRPC. Contrib's [`otelarrowexporter`][otelarrow-exp] speaks it. The Zerobus Arrow page covers
 Apache Arrow Flight `DoPut` through the SDKs, which is a different API ([Arrow Flight][zb-arrow-flight]).
 
@@ -185,8 +186,8 @@ exporters:
 |---|---|---|---|
 | `endpoint` | yes | none | Format per cloud in [Get your workspace URL and Zerobus Ingest endpoint][zb-endpoint] |
 | `workspace_url` | yes | none | Used for the OAuth token URL `/oidc/v1/token` ([SDK auth][sdk-go-auth]) |
-| `auth.client_id`, `auth.client_secret` | yes | none | Service principal with OAuth M2M. Grants: `USE CATALOG`, `USE SCHEMA`, and `MODIFY, SELECT` on each table; `ALL PRIVILEGES` is not enough ([grants][otel-grants]) |
-| `traces.table`, `logs.table`, `metrics.table` | at least one, for each signal in a pipeline | none | Three-part name; the table must exist with the documented schema ([tables][otel-tables]) |
+| `auth.client_id`, `auth.client_secret` | yes | none | Service principal with OAuth machine-to-machine (M2M) authentication. Grants: `USE CATALOG`, `USE SCHEMA`, and `MODIFY, SELECT` on each table. `ALL PRIVILEGES` is not enough ([grants][otel-grants]) |
+| `traces.table`, `logs.table`, `metrics.table` | at least one, for each signal in a pipeline | none | Three-part name. The table must exist with the documented schema ([tables][otel-tables]) |
 | `stream.*` | no | SDK defaults | Map to `WithMaxInflight`, `WithMaxBufferedPayloadBytes`, `WithRecoveryRetries`, `WithRecoveryTimeout`, `WithRecoveryBackoff`, `WithLackOfAckTimeout` ([options][sdk-purego-options]) |
 | `timeout` | no | `30s` | Wait per export, including the durability ack. Higher than exporterhelper's 5 s default because a first export can include a token mint and a stream open (15 s SDK open timeout) |
 | `sending_queue` | no | exporterhelper defaults, with batching on | [exporterhelper][exporterhelper] keys. `max_size` keeps one batch under the SDK's 100,000-records-per-call cap (`DefaultMaxBatchRecords` in the SDK's [stream core][sdk-purego-core]) |
@@ -198,28 +199,32 @@ above 100,000.
 
 Left out of the first version on purpose:
 
-- **External identity provider federation.** Databricks documents it for Zerobus Ingest with the
+- **External identity provider federation:** Databricks documents it for Zerobus Ingest with the
   Python SDK 1.10.0 and above and the Rust SDK 2.11.0 and above
   ([external identity provider federation][zb-federation]). Neither Go SDK release lists it: not the
   pure-Go SDK `v0.1.0` ([release notes][sdk-purego-release]) and not the cgo SDK `v1.8.0`
   ([Go SDK README][sdk-go]).
-- **Profiles.** There is no documented profiles table ([overview][otel-overview]).
-- **Table creation.** Zerobus Ingest doesn't create or change tables ([limitations][otel-limits]),
+- **Profiles:** there is no documented profiles table ([overview][otel-overview]).
+- **Table creation:** Zerobus Ingest doesn't create or change tables ([limitations][otel-limits]),
   so the exporter doesn't either. The README gives the DDL.
 
 ## 6. Mapping pdata to the OpenTelemetry tables
 
 The target is the documented v2 schema: the DDL on [Create target tables][otel-tables] and the rules in
 the [table reference][table-ref]. One `ptrace.Span`, `plog.LogRecord`, or metric data point becomes
-one row.
+one row. The mapping lives in `internal/rowmap`, with one file per signal and golden tests (section 11).
 
-**Denormalization** ([denormalization][table-ref-denorm]). Every row carries:
+### Denormalization
+
+Every row carries the following ([denormalization][table-ref-denorm]):
 
 - `resource` (attributes as VARIANT, `dropped_attributes_count`) and `resource_schema_url`;
 - `instrumentation_scope` (name, version, attributes, `dropped_attributes_count`) and
   `span_schema_url` / `log_schema_url` / `metric_schema_url`.
 
-**Derived columns** ([table schema][table-ref-schema]):
+### Derived columns
+
+The exporter derives these columns ([table schema][table-ref-schema]):
 
 - `time` is microseconds from the Unix epoch. It comes from `start_time_unix_nano` for spans and
   `time_unix_nano` for logs and metrics, falling back to `observed_time_unix_nano` for a log without
@@ -229,39 +234,51 @@ one row.
 - `record_id` is "a system-generated ID for unique identification and time-ordered sorting". Its
   format isn't documented, so the exporter's value is open question Q1.
 
-**Protobuf types** ([supported data types][zb-types]):
+### Protobuf types
+
+The column types map to protobuf as follows ([supported data types][zb-types]):
 
 - `TIMESTAMP` is `int64` microseconds and `DATE` is `int32` days since the epoch.
 - `ARRAY` is `repeated` and `STRUCT` is a nested message.
 - `VARIANT` is a JSON-encoded string.
 
-**Attribute values and log bodies** ([attribute values][table-ref-attrs]):
+### Attribute values and log bodies
+
+Attribute values and log bodies are encoded as follows ([attribute values][table-ref-attrs]):
 
 - An `AnyValue` becomes JSON: string, boolean, integer, double, array, or object.
 - `NaN` and the infinities become the strings `"NaN"`, `"Infinity"`, and `"-Infinity"`.
 - Bytes become lowercase hex.
 - For a duplicate key, the last value wins.
 
-**IDs** ([ID encoding][table-ref-ids]):
+### IDs
+
+IDs are encoded as follows ([ID encoding][table-ref-ids]):
 
 - `trace_id` becomes a 32-character lowercase hex string, and `span_id` and `parent_span_id` become
   16-character ones.
 - An invalid or missing `parent_span_id` becomes `NULL`. So does an invalid or missing ID on a log record.
 - Span link and exemplar IDs are copied without validation.
 
-**Enums** ([enum encoding][table-ref-enums]):
+### Enums
+
+Enums are encoded as follows ([enum encoding][table-ref-enums]):
 
 - `kind`, `status.code`, and `severity_number` hold the OTLP names (`SPAN_KIND_SERVER`,
   `STATUS_CODE_OK`, `SEVERITY_NUMBER_INFO`). An undefined value is stored as its number.
   `STATUS_CODE_UNSET` is stored as `NULL`, as the OTLP endpoint stores it.
 - `aggregation_temporality` is `DELTA` or `CUMULATIVE`.
 
-**Empty values** are `NULL`, matching the rows the OTLP endpoint writes for the same data (checked with the
+### Empty values
+
+Empty values are `NULL`, matching the rows the OTLP endpoint writes for the same data (checked with the
 differential test in section 11): an empty string (for example `trace_state`, `event_name`, `unit`, or a schema
 URL), an empty attribute map, and a zero `observed_time_unix_nano` on a log or `start_time_unix_nano` on a
 metric data point. An empty array (`events`, `links`, `exemplars`) stays an empty array.
 
-**Metrics** ([metric data points][table-ref-metrics], [numeric precision][table-ref-numeric]):
+### Metrics
+
+Metric data points map as follows ([metric data points][table-ref-metrics], [numeric precision][table-ref-numeric]):
 
 - There is one row per data point. Name, description, unit, and metadata repeat on each row.
 - `metric_type` names the one non-null struct: `gauge`, `sum`, `histogram`,
@@ -269,14 +286,14 @@ metric data point. An empty array (`events`, `links`, `exemplars`) stays an empt
 - `as_int` values become `DOUBLE`, which is exact only up to 2^53.
 - Unsigned fields are stored in signed columns and wrap above the signed maximum.
 
-**Descriptors.** The exporter ships its own `.proto` files for the three tables, compiled into the
+### Descriptors
+
+The exporter ships its own `.proto` files for the three tables, compiled into the
 binary. It doesn't fetch them from Unity Catalog at startup, because the SDK's Unity Catalog schema
 conversion rejects nullable `ARRAY` and `MAP` columns ([pure-Go SDK README][sdk-purego]), and the
 documented DDL declares nullable arrays such as `events`, `links`, and `bucket_counts`
 ([tables][otel-tables]). Open question Q3 covers whether the service accepts these descriptors
 for the OpenTelemetry tables.
-
-The mapping lives in `internal/rowmap`, with one file per signal and golden tests (section 11).
 
 ## 7. Runtime behavior
 
@@ -288,15 +305,15 @@ For each batch that exporterhelper hands to `pushTraces`, `pushLogs`, or `pushMe
    - a span with a missing or invalid `trace_id` or `span_id`, or no `start_time_unix_nano`;
    - a metric data point that fails the documented checks.
 
-   Rejected items aren't sent. Logs are never rejected for their content.
+   Rejected items aren't sent. The exporter doesn't reject logs for their content.
 2. Split the rows into chunks under the SDK's per-call limits: 100,000 records
    (`DefaultMaxBatchRecords`), and a payload just under the 10 MiB service limit
    ([record size][zb-record-size]). The SDK sets both in its [stream core][sdk-purego-core], next to
    its 5-minute flush and 60-second lack-of-ack defaults.
 3. Call `IngestRecordsOffsetContext(ctx, chunk)` for each chunk, then `WaitForOffsetContext(ctx, last)`.
-   One wait per batch follows the SDK's guidance to queue first and wait once, not per record
+   One wait per batch follows the SDK's guidance to queue first and wait one time, not per record
    ([pure-Go SDK README][sdk-purego]).
-4. Return `nil` once the last offset is acknowledged.
+4. Return `nil` after the last offset is acknowledged.
 
 ### Partial failure
 
@@ -325,7 +342,7 @@ The SDK owns the connection and exporterhelper owns the data:
   token and retry ([error codes][zb-errors]). The SDK refreshes credentials when the service
   rejects authentication ([`headers.go` line 161][sdk-purego-auth-reject]), and its transport treats
   `UNAUTHENTICATED` as non-retryable ([`headers.go` line 179][sdk-purego-terminal]). So the
-  exporter makes it permanent only once that refresh has failed.
+  exporter makes it permanent only after that refresh has failed.
 
 The exporter doesn't replay with `GetUnackedBatches`, because exporterhelper still holds the batch.
 
@@ -338,7 +355,7 @@ acknowledgment and the client retries records that aren't acknowledged
 - Records that aren't acknowledged are retried. The SDK replays them when it recovers a stream,
   and exporterhelper retries the whole batch after a terminal failure or a timeout.
 
-So delivery is at least once. A retry after a lost acknowledgment can write a row twice, and the
+So the exporter provides at-least-once delivery. A retry after a lost acknowledgment can write a row twice, and the
 recovery page describes how to deduplicate downstream ([recovery][zb-recovery]).
 
 ### Token refresh
@@ -356,11 +373,11 @@ streams with `CreateStreamWithProvider` and its own `HeadersProvider` ([`sdk.go`
   tokens, as the SDK's cache does ([`token_cache.go`][sdk-purego-token]).
 - The SDK still decides when to ask: on stream creation and recovery ([recovery][zb-recovery]), and after an
   authentication rejection, when it calls `Invalidate` first.
-- A `4xx` from the token endpoint is returned as `UNAUTHENTICATED`; a `5xx`, a `429`, or a network error is
+- A `4xx` from the token endpoint is returned as `UNAUTHENTICATED`. A `5xx`, a `429`, or a network error is
   transient.
 
 Databricks OAuth tokens expire after one hour ([automatic token refresh][otel-collector-cfg]). The provider
-can go once the SDK reads longer token responses.
+can go after the SDK reads longer token responses.
 The test plan runs past two token lifetimes (section 11).
 
 ### Back-pressure
@@ -373,7 +390,7 @@ There are three layers:
 3. With `block_on_overflow: false`, exporterhelper's default, a full queue refuses new data back to
    the receiver ([exporterhelper][exporterhelper]).
 
-Nothing is dropped silently.
+Each layer pushes back on the one before it instead of dropping data.
 
 ### Start and shutdown
 
@@ -407,20 +424,20 @@ exporterhelper's sent counters (`otelcol_exporter_sent_spans`, `otelcol_exporter
 the export of the rest of the batch succeeds. `otelcol_exporter_zerobus_rejected_items` is the one to watch
 for records that didn't reach the table.
 
-Logs never include the client secret or a token. The secret is a `configopaque.String`.
+The exporter doesn't log the client secret or a token. The secret is a `configopaque.String`.
 
 ## 9. Stability, code owners, and sponsor
 
 - **Stability:** `development` for traces, logs, and metrics, as contrib requires for a new component
   ([new components][contrib-new], [stability levels][stability]). It moves to `alpha` only after it has
   had use outside contrib and meets the alpha criteria.
-- **Distributions:** none at first. It would join `contrib` only in the last donation PR
+- **Distributions:** none at first. It would join `contrib` only in the last donation pull request (PR)
   ([new components][contrib-new]).
 - **Code owners:** three or more OpenTelemetry members, one of them an approver or maintainer in
   contrib ([issue form][contrib-template]). To be named by the submitter. None are named in this
   document.
 - **Sponsor:** an approver or maintainer from a different company than the submitter
-  ([new components][contrib-new]). Not found yet: this is the main gap before an upstream issue.
+  ([new components][contrib-new]). None is named: finding one is the main gap before an upstream issue.
 - **Where it lives first:** contrib asks components to start outside the repository, published as a
   Go module and listed in the [OpenTelemetry registry][registry] ([new components][contrib-new]).
   The prototype lives in an examples repository first and is built with the Collector Builder.
@@ -450,8 +467,8 @@ Logs never include the client secret or a token. The secret is a `configopaque.S
   It covers ack, delayed ack, a stream drop mid-batch, `UNAUTHENTICATED`, `PERMISSION_DENIED`, and
   back-pressure. It checks that a terminal failure is retried by exporterhelper and that `Shutdown`
   flushes.
-- **Differential test against the OTLP endpoint:** send the same `telemetrygen` data once through
-  `otlp` + `oauth2client` and once through `zerobusexporter`, into two sets of tables. Then compare
+- **Differential test against the OTLP endpoint:** send the same `telemetrygen` data one time through
+  `otlp` + `oauth2client` and one time through `zerobusexporter`, into two sets of tables. Then compare
   the rows column by column, with `record_id` handled per Q1. This is the check that the client-side
   mapping matches the server's.
 - **End to end in a Databricks workspace:**
@@ -472,7 +489,7 @@ Logs never include the client secret or a token. The secret is a `configopaque.S
   documented format to follow?
 - **Q2 OTLP durability:** does a successful OTLP `Export` response mean the records are durable, as an
   SDK acknowledgment does ([offsets][zb-ack])? If so, section 3's durability row narrows.
-- **Q3 Descriptors and the OTel tables:** does an SDK stream with the exporter's static descriptor write
+- **Q3 Descriptors and the OpenTelemetry tables:** does an SDK stream with the exporter's static descriptor write
   into tables created with `'otel.schemaVersion' = 'v2'` exactly as the OTLP endpoint does? The build
   confirms this first. If not, option B becomes the pick.
 - **Q4 VARIANT shredding:** SDK VARIANT writes are unshredded ([supported data types][zb-types]). Do
@@ -483,7 +500,7 @@ Logs never include the client secret or a token. The secret is a `configopaque.S
   hold up others.
 - **Q6 Concurrency:** is `Stream.IngestRecordsOffsetContext` safe for concurrent callers in `purego/v0.1.0`?
   Its docs don't say ([stream][sdk-purego-stream]).
-- **Q7 SDK version:** Pin `purego` `v0.1.0` ([release][sdk-purego-release]); move to a later tagged
+- **Q7 SDK version:** Pin `purego` `v0.1.0` ([release][sdk-purego-release]). Move to a later tagged
   release when one exists?
 - **Q8 OTLP Arrow:** OTAP for Zerobus Ingest is not documented on docs.databricks.com as of
   2026-12-08, so it is not compared here (section 4, option C). If it is documented later, does
@@ -501,7 +518,7 @@ comments on issues and pull requests not be AI-generated.
 
 - **Building and distributing outside this repository:** yes. The component is built and published
   outside contrib first (section 9).
-- **Existing component implementation:** the examples repository URL, once published.
+- **Existing component implementation:** the examples repository URL, after it is published.
 - **Components covering similar use cases:**
   - [`otlpexporter`][otlp-exp] with [`oauth2clientauthextension`][oauth2client];
   - `otlphttpexporter` with the same extension;
@@ -554,7 +571,6 @@ comments on issues and pull requests not be AI-generated.
 [sdk-purego-token]: https://github.com/databricks/zerobus-sdk/blob/0808c554751589fd644fefcd8f64c42a6191de1b/purego/internal/auth/token_cache.go
 [sdk-purego-oauth]: https://github.com/databricks/zerobus-sdk/blob/0808c554751589fd644fefcd8f64c42a6191de1b/purego/internal/auth/oauth.go
 [sdk-purego-sdk]: https://github.com/databricks/zerobus-sdk/blob/0808c554751589fd644fefcd8f64c42a6191de1b/purego/zerobus/sdk.go
-[sdk-purego-oauth]: https://github.com/databricks/zerobus-sdk/blob/0808c554751589fd644fefcd8f64c42a6191de1b/purego/internal/auth/oauth.go
 [sdk-purego-core]: https://github.com/databricks/zerobus-sdk/blob/0808c554751589fd644fefcd8f64c42a6191de1b/purego/internal/stream/core.go
 [sdk-purego-auth-reject]: https://github.com/databricks/zerobus-sdk/blob/0808c554751589fd644fefcd8f64c42a6191de1b/purego/internal/transport/headers.go#L161
 [sdk-purego-terminal]: https://github.com/databricks/zerobus-sdk/blob/0808c554751589fd644fefcd8f64c42a6191de1b/purego/internal/transport/headers.go#L179
