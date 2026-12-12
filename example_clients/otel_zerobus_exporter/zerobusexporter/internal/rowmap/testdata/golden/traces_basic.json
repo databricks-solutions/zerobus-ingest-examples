@@ -1,0 +1,57 @@
+{
+  "rejected": {},
+  "rows": [
+    {
+      "attributes": "{\"http.method\":\"GET\",\"http.status_code\":200}",
+      "date": 20795,
+      "dropped_attributes_count": 2,
+      "dropped_events_count": 3,
+      "dropped_links_count": 4,
+      "end_time_unix_nano": "1796725802000000000",
+      "events": [
+        {
+          "attributes": "{\"exception.type\":\"Timeout\"}",
+          "dropped_attributes_count": 0,
+          "name": "exception",
+          "time_unix_nano": "1796725801000000000"
+        }
+      ],
+      "flags": 257,
+      "instrumentation_scope": {
+        "attributes": "{\"scope.attr\":true}",
+        "dropped_attributes_count": 0,
+        "name": "io.opentelemetry.http",
+        "version": "1.2.3"
+      },
+      "kind": "SPAN_KIND_SERVER",
+      "links": [
+        {
+          "attributes": "{}",
+          "dropped_attributes_count": 0,
+          "flags": 1,
+          "span_id": "eee19b7ec3c1b173",
+          "trace_id": "5b8efff798038103d269b633813fc60c",
+          "trace_state": "k=v"
+        }
+      ],
+      "name": "GET /cart",
+      "parent_span_id": "eee19b7ec3c1b173",
+      "resource": {
+        "attributes": "{\"host.name\":\"host-1\",\"service.name\":\"checkout\"}",
+        "dropped_attributes_count": 1
+      },
+      "resource_schema_url": "https://opentelemetry.io/schemas/1.26.0",
+      "service_name": "checkout",
+      "span_id": "eee19b7ec3c1b174",
+      "span_schema_url": "https://opentelemetry.io/schemas/1.27.0",
+      "start_time_unix_nano": "1796725800000000000",
+      "status": {
+        "code": "STATUS_CODE_OK",
+        "message": "fine"
+      },
+      "time": "1796725800000000",
+      "trace_id": "5b8efff798038103d269b633813fc60c",
+      "trace_state": "vendor=value"
+    }
+  ]
+}

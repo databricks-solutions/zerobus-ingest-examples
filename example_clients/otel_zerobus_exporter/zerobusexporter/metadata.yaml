@@ -1,0 +1,60 @@
+type: zerobus
+
+status:
+  class: exporter
+  stability:
+    development: [traces, logs, metrics]
+  distributions: []
+  codeowners:
+    active: []
+
+# DESIGN.md section 5: batching on, 10 consumers, one batch at most 50,000
+# records (under the SDK's 100,000 records per call).
+sending_queue:
+  support: has_overrides
+  overrides:
+    enabled: true
+    num_consumers: 10
+    queue_size: 1000
+    batch:
+      enabled: true
+      flush_timeout: 200ms
+      min_size: 8192
+      max_size: 50000
+      sizer: items
+
+tests:
+  config:
+    endpoint: https://<workspace-id>.zerobus.<region>.cloud.databricks.com
+    workspace_url: https://example.cloud.databricks.com
+    auth:
+      client_id: placeholder-client-id
+      client_secret: <service-principal-oauth-secret>
+    traces:
+      table: main.otel.demo_otel_spans
+    logs:
+      table: main.otel.demo_otel_logs
+    metrics:
+      table: main.otel.demo_otel_metrics
+  # Lifecycle tests would dial the placeholder endpoint. exporter_test.go runs
+  # the lifecycle against the in-process fake instead.
+  skip_lifecycle: true
+
+telemetry:
+  metrics:
+    exporter_zerobus_rejected_items:
+      enabled: true
+      stability: development
+      description: Records that the exporter did not send because they break a documented rejection rule of the OpenTelemetry tables. Attributes signal and reason.
+      unit: "{records}"
+      sum:
+        value_type: int
+        monotonic: true
+    exporter_zerobus_stream_recoveries:
+      enabled: true
+      stability: development
+      description: Streams the exporter opened again after the previous stream for its table failed or timed out. Attribute signal.
+      unit: "{streams}"
+      sum:
+        value_type: int
+        monotonic: true

@@ -1,0 +1,43 @@
+# Collector configuration for otelcol-zerobus. Every value comes from the
+# environment; see .env.example. Placeholders only.
+receivers:
+  otlp:
+    protocols:
+      grpc:
+        endpoint: 127.0.0.1:4317
+      http:
+        endpoint: 127.0.0.1:4318
+
+processors:
+  batch: {}
+
+exporters:
+  zerobus:
+    # https://<workspace-id>.zerobus.<region>.cloud.databricks.com
+    endpoint: ${env:ZEROBUS_ENDPOINT}
+    # https://<databricks-instance>.cloud.databricks.com
+    workspace_url: ${env:DATABRICKS_WORKSPACE_URL}
+    auth:
+      client_id: ${env:DATABRICKS_CLIENT_ID}
+      client_secret: ${env:DATABRICKS_CLIENT_SECRET}
+    traces:
+      table: ${env:ZEROBUS_SPANS_TABLE}
+    logs:
+      table: ${env:ZEROBUS_LOGS_TABLE}
+    metrics:
+      table: ${env:ZEROBUS_METRICS_TABLE}
+
+service:
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [batch]
+      exporters: [zerobus]
+    logs:
+      receivers: [otlp]
+      processors: [batch]
+      exporters: [zerobus]
+    metrics:
+      receivers: [otlp]
+      processors: [batch]
+      exporters: [zerobus]

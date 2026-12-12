@@ -1,0 +1,53 @@
+# Every key of the zerobus exporter, with placeholder values.
+zerobus:
+  # Zerobus Ingest server endpoint: https://<workspace-id>.zerobus.<region>.cloud.databricks.com
+  endpoint: https://<workspace-id>.zerobus.<region>.cloud.databricks.com
+  # Workspace URL. The OAuth token URL is <workspace_url>/oidc/v1/token.
+  workspace_url: https://example.cloud.databricks.com
+  auth:
+    # Service principal OAuth client ID and secret (OAuth M2M).
+    client_id: placeholder-client-id
+    client_secret: <service-principal-oauth-secret>
+  # One table per signal, <catalog>.<schema>.<table>, created from the documented DDL.
+  traces:
+    table: main.otel.demo_otel_spans
+  logs:
+    table: main.otel.demo_otel_logs
+  metrics:
+    table: main.otel.demo_otel_metrics
+  # SDK stream options. 0 or omitted keeps the SDK default.
+  stream:
+    max_inflight: 1000
+    max_buffered_bytes: 67108864
+    recovery_retries: 4
+    recovery_timeout: 15s
+    recovery_backoff: 2s
+    lack_of_ack_timeout: 60s
+  # Wait per export, including the durability acknowledgment.
+  timeout: 30s
+  # exporterhelper sending queue and batching.
+  sending_queue:
+    enabled: true
+    num_consumers: 10
+    queue_size: 1000
+    batch:
+      flush_timeout: 200ms
+      min_size: 8192
+      max_size: 50000
+      sizer: items
+  # exporterhelper retries.
+  retry_on_failure:
+    enabled: true
+    initial_interval: 5s
+    max_interval: 30s
+    max_elapsed_time: 300s
+
+# Only the required keys.
+zerobus/minimal:
+  endpoint: https://<workspace-id>.zerobus.<region>.cloud.databricks.com
+  workspace_url: https://example.cloud.databricks.com
+  auth:
+    client_id: placeholder-client-id
+    client_secret: <service-principal-oauth-secret>
+  logs:
+    table: main.otel.demo_otel_logs

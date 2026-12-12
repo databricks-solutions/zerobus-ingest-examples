@@ -1,0 +1,101 @@
+// Rendered from internal/proto/descriptors.go by TestProtoFilesInSync. Do not edit.
+// Columns follow the documented v2 CREATE TABLE statement for this table.
+syntax = "proto2";
+
+package zerobusexporter.v2;
+
+message MetricRow {
+  message Exemplar {
+    optional int64 time_unix_nano = 1;
+    optional double value = 2;
+    optional string span_id = 3;
+    optional string trace_id = 4;
+    optional string filtered_attributes = 5;
+  }
+  message Gauge {
+    optional double value = 1;
+    repeated Exemplar exemplars = 2;
+    optional string attributes = 3;
+    optional int32 flags = 4;
+  }
+  message Sum {
+    optional double value = 1;
+    repeated Exemplar exemplars = 2;
+    optional string attributes = 3;
+    optional int32 flags = 4;
+    optional string aggregation_temporality = 5;
+    optional bool is_monotonic = 6;
+  }
+  message Histogram {
+    optional int64 count = 1;
+    optional double sum = 2;
+    repeated int64 bucket_counts = 3;
+    repeated double explicit_bounds = 4;
+    repeated Exemplar exemplars = 5;
+    optional string attributes = 6;
+    optional int32 flags = 7;
+    optional double min = 8;
+    optional double max = 9;
+    optional string aggregation_temporality = 10;
+  }
+  message Buckets {
+    optional int32 offset = 1;
+    repeated int64 bucket_counts = 2;
+  }
+  message ExponentialHistogram {
+    optional string attributes = 1;
+    optional int64 count = 2;
+    optional double sum = 3;
+    optional int32 scale = 4;
+    optional int64 zero_count = 5;
+    optional Buckets positive_bucket = 6;
+    optional Buckets negative_bucket = 7;
+    optional int32 flags = 8;
+    repeated Exemplar exemplars = 9;
+    optional double min = 10;
+    optional double max = 11;
+    optional double zero_threshold = 12;
+    optional string aggregation_temporality = 13;
+  }
+  message ValueAtQuantile {
+    optional double quantile = 1;
+    optional double value = 2;
+  }
+  message Summary {
+    optional int64 count = 1;
+    optional double sum = 2;
+    repeated ValueAtQuantile quantile_values = 3;
+    optional string attributes = 4;
+    optional int32 flags = 5;
+  }
+  message Resource {
+    optional string attributes = 1;
+    optional int32 dropped_attributes_count = 2;
+  }
+  message InstrumentationScope {
+    optional string name = 1;
+    optional string version = 2;
+    optional string attributes = 3;
+    optional int32 dropped_attributes_count = 4;
+  }
+  optional string record_id = 1;
+  optional int64 time = 2;
+  optional int32 date = 3;
+  optional string service_name = 4;
+  optional int64 start_time_unix_nano = 5;
+  optional int64 time_unix_nano = 6;
+  optional string name = 7;
+  optional string description = 8;
+  optional string unit = 9;
+  optional string metric_type = 10;
+  optional Gauge gauge = 11;
+  optional Sum sum = 12;
+  optional Histogram histogram = 13;
+  optional ExponentialHistogram exponential_histogram = 14;
+  optional Summary summary = 15;
+  optional string metadata = 16;
+  optional Resource resource = 17;
+  optional string resource_schema_url = 18;
+  optional InstrumentationScope instrumentation_scope = 19;
+  optional string metric_schema_url = 20;
+}
