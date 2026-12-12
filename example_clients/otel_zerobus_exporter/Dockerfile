@@ -12,10 +12,14 @@ RUN go install go.opentelemetry.io/collector/cmd/builder@v0.166.0
 COPY builder-config.yaml ./
 COPY zerobusexporter/ ./zerobusexporter/
 RUN builder --config=builder-config.yaml
+# The run stage's nonroot user must be able to read the default config,
+# whatever the file mode in the build context.
+COPY config.example.yaml ./
+RUN chmod 0644 config.example.yaml
 
 FROM gcr.io/distroless/static-debian12:nonroot@sha256:afa5c872c891853ca7fcf1f12c3edb23f7eeef36189728842dd51042ff57f7ab
 COPY --from=build /src/_build/otelcol-zerobus /otelcol-zerobus
-COPY config.example.yaml /etc/otelcol-zerobus/config.yaml
+COPY --from=build /src/config.example.yaml /etc/otelcol-zerobus/config.yaml
 USER nonroot:nonroot
 EXPOSE 4317 4318
 ENTRYPOINT ["/otelcol-zerobus"]

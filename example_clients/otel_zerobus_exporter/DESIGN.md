@@ -402,6 +402,11 @@ queue size ([CONTRIBUTING][contrib-recommendations]). `metadata.yaml` adds:
 - `otelcol_exporter_zerobus_rejected_items` (by signal and reason);
 - `otelcol_exporter_zerobus_stream_recoveries` (by signal).
 
+exporterhelper's sent counters (`otelcol_exporter_sent_spans`, `otelcol_exporter_sent_log_records`, and
+`otelcol_exporter_sent_metric_points`) include items that the exporter rejected on the client side, because
+the export of the rest of the batch succeeds. `otelcol_exporter_zerobus_rejected_items` is the one to watch
+for records that didn't reach the table.
+
 Logs never include the client secret or a token. The secret is a `configopaque.String`.
 
 ## 9. Stability, code owners, and sponsor
@@ -422,7 +427,11 @@ Logs never include the client secret or a token. The secret is a `configopaque.S
 
 ## 10. Licensing
 
-- The component is Apache-2.0, the license of opentelemetry-collector-contrib.
+- The code in this repository, including this component, is under the repository's license
+  ([LICENSE.md][repo-license]).
+- opentelemetry-collector-contrib is Apache-2.0 ([license][contrib-license]) and requires it for a
+  donated component, with the Apache-2.0 header on each file ([new components][contrib-new]). Relicensing
+  the component is the owner's decision before a donation.
 - The Zerobus SDK is Apache-2.0 ([license][sdk-license]).
 - The pure-Go SDK `v0.1.0` requires only `google.golang.org/grpc` and `google.golang.org/protobuf`
   directly ([go.mod][sdk-purego-gomod]), both Apache-2.0 or BSD-style.
@@ -552,6 +561,8 @@ comments on issues and pull requests not be AI-generated.
 [core-release]: https://github.com/open-telemetry/opentelemetry-collector/releases/tag/v0.166.0
 [contrib-release]: https://github.com/open-telemetry/opentelemetry-collector-contrib/releases/tag/v0.166.0
 [contrib-new]: https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/docs/new-components.md
+[contrib-license]: https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/LICENSE
+[repo-license]: https://github.com/databricks-solutions/zerobus-ingest-examples/blob/main/LICENSE.md
 [contrib-recommendations]: https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/CONTRIBUTING.md#general-recommendations
 [contrib-agents]: https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/AGENTS.md
 [contrib-template]: https://github.com/open-telemetry/opentelemetry-collector-contrib/blob/main/.github/ISSUE_TEMPLATE/new_component.yaml

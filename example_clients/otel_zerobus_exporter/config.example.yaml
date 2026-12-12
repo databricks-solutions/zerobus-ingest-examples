@@ -14,7 +14,7 @@ processors:
 exporters:
   zerobus:
     # https://<workspace-id>.zerobus.<region>.cloud.databricks.com
-    endpoint: ${env:ZEROBUS_ENDPOINT}
+    endpoint: ${env:ZEROBUS_SERVER_ENDPOINT}
     # https://<databricks-instance>.cloud.databricks.com
     workspace_url: ${env:DATABRICKS_WORKSPACE_URL}
     auth:
