@@ -150,8 +150,10 @@ table. [documentation.md](documentation.md) has the generated reference.
 - **In-memory queue:** the sending queue has no storage by default, so batches still in the queue are
   lost if the process stops without a clean shutdown. exporterhelper's `sending_queue.storage` takes a
   storage extension.
-- **Not supported:** profiles (no documented table), external identity provider federation (not in
-  either Go SDK release), and table creation (Zerobus Ingest doesn't create tables).
+- **Not supported:** profiles (no documented table), external identity provider federation (the
+  [Zerobus Ingest docs](https://docs.databricks.com/aws/en/ingestion/zerobus-features#external-identity-provider-federation)
+  name automatic token exchange for it in the Python and Rust SDKs, and no Go SDK), and table creation
+  (Zerobus Ingest doesn't create tables).
 - **Streams:** one stream per table, shared by the queue consumers.
 
 [DESIGN.md](../DESIGN.md) gives the full design, and [CONTRIBUTING-UPSTREAM.md](../CONTRIBUTING-UPSTREAM.md)

@@ -3,7 +3,7 @@
 Status: proposal for review, written in the shape of an
 [opentelemetry-collector-contrib component donation issue][contrib-template].
 Component type `zerobus`, class `exporter`, stability `development` for traces, logs, and metrics.
-Facts dated 2026-12-08. Versions are pinned to OpenTelemetry Collector [v0.166.0][core-release] /
+Facts dated 2026-12-12. Versions are pinned to OpenTelemetry Collector [v0.166.0][core-release] /
 [contrib v0.166.0][contrib-release] and the Zerobus pure-Go SDK [`purego/v0.1.0`][sdk-purego-release].
 Links into the SDK source point at the commits those tags name: `0808c55` for `purego/v0.1.0`
 and `ac976a2` for `go/v1.8.0`.
@@ -103,7 +103,9 @@ the pick is the pure-Go SDK.
 
 What the pure-Go SDK gives the exporter ([`purego/v0.1.0`][sdk-purego], [options][sdk-purego-options], [stream][sdk-purego-stream]):
 
-- `New(zerobusEndpoint, workspaceURL)`, and `CreateStream(ctx, table, clientID, clientSecret, WithProto(descriptor))`.
+- `New(zerobusEndpoint, workspaceURL)`, and `CreateStreamWithProvider(ctx, table, provider, WithProto(descriptor))`,
+  which opens a stream with a custom `HeadersProvider` ([`sdk.go`][sdk-purego-sdk]). The exporter uses it with
+  its own token provider (section 7).
 - `IngestRecordsOffsetContext(ctx, records)`, which queues one batch and blocks only on back-pressure.
 - `WaitForOffsetContext`, `FlushContext`, and `WithAckCallback` for durability.
 - Automatic recovery, which reconnects and replays unacknowledged records. Defaults are 4 retries,
@@ -126,9 +128,7 @@ The [otel-arrow][otel-arrow] project defines the OpenTelemetry Arrow Protocol (O
 over gRPC. Contrib's [`otelarrowexporter`][otelarrow-exp] speaks it. The Zerobus Arrow page covers
 Apache Arrow Flight `DoPut` through the SDKs, which is a different API ([Arrow Flight][zb-arrow-flight]).
 
-OTAP for Zerobus Ingest is not documented on docs.databricks.com as of 2026-12-08, so it is not
-compared here. If Databricks documents it, `otelarrowexporter` plus `oauth2client` would be one more
-existing-component path, and section 3 would gain a column.
+OTAP for Zerobus Ingest is not documented on docs.databricks.com, so it is not compared here.
 
 ### The pick and why
 
@@ -199,11 +199,9 @@ above 100,000.
 
 Left out of the first version on purpose:
 
-- **External identity provider federation:** Databricks documents it for Zerobus Ingest with the
-  Python SDK 1.10.0 and above and the Rust SDK 2.11.0 and above
-  ([external identity provider federation][zb-federation]). Neither Go SDK release lists it: not the
-  pure-Go SDK `v0.1.0` ([release notes][sdk-purego-release]) and not the cgo SDK `v1.8.0`
-  ([Go SDK README][sdk-go]).
+- **External identity provider federation:** Databricks documents automatic token exchange for it in
+  the Python SDK 1.10.0 and above and the Rust SDK 2.11.0 and above, and names no Go SDK
+  ([external identity provider federation][zb-federation]).
 - **Profiles:** there is no documented profiles table ([overview][otel-overview]).
 - **Table creation:** Zerobus Ingest doesn't create or change tables ([limitations][otel-limits]),
   so the exporter doesn't either. The README gives the DDL.
@@ -362,9 +360,10 @@ recovery page describes how to deduplicate downstream ([recovery][zb-recovery]).
 
 The token is a table-scoped OAuth token from the client-credentials flow. The SDK's own provider reads at
 most 4,096 bytes of the token response (`maxTokenResponseBytes` in the SDK's
-[`oauth.go`][sdk-purego-oauth]), and token responses can be longer: in testing they were about 4.7 KB, and
-the SDK then failed every stream open with `parse token response: unexpected EOF`. So the exporter opens
-streams with `CreateStreamWithProvider` and its own `HeadersProvider` ([`sdk.go`][sdk-purego-sdk]):
+[`oauth.go`][sdk-purego-oauth]), and token responses can be longer: in a test run against a Databricks
+workspace they were about 4.7 KB, and the SDK then failed every stream open with
+`parse token response: unexpected EOF`. So the exporter opens streams with `CreateStreamWithProvider`
+and its own `HeadersProvider` ([`sdk.go`][sdk-purego-sdk]):
 
 - It sends the same token request as the SDK (client credentials, scope `all-apis`, the
   `zerobusDirectWriteApi` resource, and the table's Unity Catalog privileges as `authorization_details`),
@@ -502,9 +501,8 @@ The exporter doesn't log the client secret or a token. The secret is a `configop
   Its docs don't say ([stream][sdk-purego-stream]).
 - **Q7 SDK version:** Pin `purego` `v0.1.0` ([release][sdk-purego-release]). Move to a later tagged
   release when one exists?
-- **Q8 OTLP Arrow:** OTAP for Zerobus Ingest is not documented on docs.databricks.com as of
-  2026-12-08, so it is not compared here (section 4, option C). If it is documented later, does
-  `otelarrowexporter` plus `oauth2client` cover the throughput case well enough to change the pick?
+- **Q8 OTLP Arrow:** OTAP for Zerobus Ingest is not documented on docs.databricks.com, so this design
+  doesn't compare it (section 4, option C).
 - **Q9 Upstream fit:** contrib may prefer that a vendor exporter stays in the vendor's own repository and
   in the registry ([new components][contrib-new]). Is a contrib donation the goal, or a registry entry?
 
