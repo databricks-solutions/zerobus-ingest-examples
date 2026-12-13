@@ -1,4 +1,4 @@
-# Every key of the zerobus exporter, with placeholder values.
+# Every key of the Zerobus exporter, with placeholder values.
 zerobus:
   # Zerobus Ingest server endpoint: https://<workspace-id>.zerobus.<region>.cloud.databricks.com
   endpoint: https://<workspace-id>.zerobus.<region>.cloud.databricks.com

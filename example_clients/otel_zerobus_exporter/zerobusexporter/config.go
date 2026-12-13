@@ -20,7 +20,7 @@ import (
 // in purego/internal/stream/core.go at purego/v0.1.0).
 const maxBatchRecords = 100_000
 
-// Config is the zerobus exporter configuration.
+// Config is the Zerobus exporter configuration.
 type Config struct {
 	// Endpoint is the Zerobus Ingest server endpoint,
 	// https://<workspace-id>.zerobus.<region>.cloud.databricks.com.

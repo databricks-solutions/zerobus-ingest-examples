@@ -17,7 +17,7 @@ import (
 // can include a token mint and a stream open (DESIGN.md section 5).
 const defaultTimeout = 30 * time.Second
 
-// NewFactory creates the zerobus exporter factory.
+// NewFactory creates the Zerobus exporter factory.
 func NewFactory() exporter.Factory {
 	return exporter.NewFactory(
 		metadata.Type,
