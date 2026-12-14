@@ -1,0 +1,8 @@
+<configuration>
+  <appender name="STDOUT" class="ch.qos.logback.core.ConsoleAppender">
+    <encoder><pattern>%d{yyyy-MM-dd'T'HH:mm:ss.SSS'Z',UTC} %-5level %logger{20} - %msg%n</pattern></encoder>
+  </appender>
+  <!-- INFO for the app's own lines (the token cache), WARN for the libraries (OpenTelemetry Java, Koog) -->
+  <logger name="com.example.koog" level="INFO"/>
+  <root level="WARN"><appender-ref ref="STDOUT"/></root>
+</configuration>
