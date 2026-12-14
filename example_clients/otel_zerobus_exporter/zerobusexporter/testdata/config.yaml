@@ -5,7 +5,7 @@ zerobus:
   # Workspace URL. The OAuth token URL is <workspace_url>/oidc/v1/token.
   workspace_url: https://example.cloud.databricks.com
   auth:
-    # Service principal OAuth client ID and secret (OAuth M2M).
+    # Service principal client ID and OAuth secret (OAuth M2M).
     client_id: placeholder-client-id
     client_secret: <service-principal-oauth-secret>
   # One table per signal, <catalog>.<schema>.<table>, created from the documented DDL.

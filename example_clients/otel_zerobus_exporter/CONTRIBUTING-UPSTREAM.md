@@ -81,6 +81,6 @@ question Q9). Steps 1 and 2 apply either way.
 
 ## Open design questions
 
-`DESIGN.md` section 12 lists the open questions that a sponsor is likely to ask, among them the
-`record_id` value (the exporter writes `NULL`), whether one rejected record fails a stream, and stream
-concurrency.
+`DESIGN.md` section 12 lists the open questions that a sponsor is likely to ask, among them stream
+concurrency and whether one rejected record fails a stream. It also records the `record_id` decision: the
+exporter writes `NULL`, because the format the OTLP endpoint generates isn't documented.

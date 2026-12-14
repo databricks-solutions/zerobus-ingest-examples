@@ -1,7 +1,7 @@
 -- The three OpenTelemetry tables (schema version v2) and grants, as documented on
 -- https://docs.databricks.com/aws/en/ingestion/opentelemetry/configure#create-target-tables-in-unity-catalog
 -- Replace <catalog>.<schema>.<prefix> with your catalog, schema, and table name prefix, and
--- <service-principal-uuid> with your service principal's application ID.
+-- <service-principal-uuid> with your service principal's client ID.
 -- Zerobus Ingest doesn't create or change tables; create them before you start the Collector.
 -- Granting ALL PRIVILEGES is not enough: grant MODIFY and SELECT on each table.
 

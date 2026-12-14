@@ -120,7 +120,7 @@ The exporter would wrap the OTLP gRPC client with built-in Databricks token mint
 server would do the mapping. This route keeps the documented server mapping and partial success
 ([partial success][otel-partial]). But it is the same transport that `otlp` + `oauth2client` already
 provides, so as a contrib component it would add little beyond configuration convenience. It stays
-the fallback if option A's mapping can't match the server's rows (open questions Q1 and Q3).
+the fallback if option A's mapping can't match the server's rows (open question Q3).
 
 ### Option C: OTLP Arrow (OpenTelemetry Arrow Protocol)
 
@@ -194,7 +194,7 @@ exporters:
 | `retry_on_failure` | no | exporterhelper defaults | [exporterhelper][exporterhelper] keys |
 
 `Validate()` rejects a missing endpoint or workspace URL, an endpoint without `https://`, a table
-name that isn't three dot-separated parts, an empty client ID or secret, and `sending_queue.batch.max_size`
+name that isn't three dot-separated parts, an empty client ID or OAuth secret, and `sending_queue.batch.max_size`
 above 100,000.
 
 Left out of the first version on purpose:
@@ -229,8 +229,9 @@ The exporter derives these columns ([table schema][table-ref-schema]):
   `time_unix_nano`.
 - `date` is derived from `time`.
 - `service_name` comes from `resource.attributes["service.name"]`.
-- `record_id` is "a system-generated ID for unique identification and time-ordered sorting". Its
-  format isn't documented, so the exporter's value is open question Q1.
+- `record_id` isn't derived. The table schema describes it as "a system-generated ID for unique
+  identification and time-ordered sorting", but the format the OTLP endpoint generates isn't
+  documented, so the exporter writes `record_id` as `NULL`.
 
 ### Protobuf types
 
@@ -423,7 +424,7 @@ exporterhelper's sent counters (`otelcol_exporter_sent_spans`, `otelcol_exporter
 the export of the rest of the batch succeeds. `otelcol_exporter_zerobus_rejected_items` is the one to watch
 for records that didn't reach the table.
 
-The exporter doesn't log the client secret or a token. The secret is a `configopaque.String`.
+The exporter doesn't log the OAuth secret or a token. The secret is a `configopaque.String`.
 
 ## 9. Stability, code owners, and sponsor
 
@@ -468,8 +469,8 @@ The exporter doesn't log the client secret or a token. The secret is a `configop
   flushes.
 - **Differential test against the OTLP endpoint:** send the same `telemetrygen` data one time through
   `otlp` + `oauth2client` and one time through `zerobusexporter`, into two sets of tables. Then compare
-  the rows column by column, with `record_id` handled per Q1. This is the check that the client-side
-  mapping matches the server's.
+  the rows column by column, except `record_id`, which the exporter writes as `NULL`. This is the
+  check that the client-side mapping matches the server's.
 - **End to end in a Databricks workspace:**
   - rows land in all three tables and are read back with SQL;
   - restart the Collector mid-stream;
@@ -483,9 +484,8 @@ The exporter doesn't log the client secret or a token. The secret is a `configop
 
 ## 12. Open questions
 
-- **Q1 `record_id`:** the format the OTLP endpoint generates isn't documented ([table schema][table-ref-schema]).
-  Should the exporter generate a time-ordered ID (for example a UUIDv7), leave it `NULL`, or is there a
-  documented format to follow?
+- **Q1 `record_id` (closed):** the exporter writes `record_id` as `NULL`, because the format the OTLP
+  endpoint generates isn't documented ([table schema][table-ref-schema]).
 - **Q2 OTLP durability:** does a successful OTLP `Export` response mean the records are durable, as an
   SDK acknowledgment does ([offsets][zb-ack])? If so, section 3's durability row narrows.
 - **Q3 Descriptors and the OpenTelemetry tables:** does an SDK stream with the exporter's static descriptor write

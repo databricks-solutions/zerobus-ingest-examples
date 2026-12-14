@@ -22,7 +22,7 @@ that Databricks documents, as protobuf records over the
 
 The exporter does the following:
 
-- Gets an OAuth token scoped to each table from the service principal's client credentials, and
+- Gets an OAuth token scoped to each table from the service principal's client ID and OAuth secret, and
   caches it. The SDK asks for the token when it opens or recovers a stream, and the exporter gets a
   new one when the cached token is within 5 minutes of expiry or after an authentication error.
 - Maps each record to a row of the documented v2 schema, and leaves out records that break a
@@ -51,7 +51,7 @@ The exporter does the following:
 | --- | --- | --- | --- |
 | `endpoint` | yes | none | The Zerobus Ingest endpoint, with `https://`, for example `https://<workspace-id>.zerobus.<region>.cloud.databricks.com` |
 | `workspace_url` | yes | none | The workspace URL, with `https://`. The token URL is `<workspace_url>/oidc/v1/token` |
-| `auth.client_id` | yes | none | The service principal's application ID |
+| `auth.client_id` | yes | none | The service principal's client ID |
 | `auth.client_secret` | yes | none | The service principal's OAuth secret. The exporter doesn't log it |
 | `traces.table`, `logs.table`, `metrics.table` | one for each signal in a pipeline | none | The table, `<catalog>.<schema>.<table>` |
 | `stream.max_inflight` | no | SDK default | The SDK's `WithMaxInflight` |

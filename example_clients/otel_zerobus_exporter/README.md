@@ -22,7 +22,7 @@ The folder holds:
 
 - A Databricks workspace in a region that supports Zerobus Ingest. To find the workspace URL and the Zerobus Ingest endpoint, see [Get your workspace URL and Zerobus Ingest endpoint](https://docs.databricks.com/aws/en/ingestion/zerobus-ingest#get-your-workspace-url-and-zerobus-ingest-endpoint). The host formats differ by cloud. The placeholders in this folder show the AWS format.
 - A Unity Catalog catalog and schema where you can create tables, and a SQL warehouse or notebook to run `sql/create_tables.sql`.
-- A service principal with an OAuth secret. The secret needs the `all-apis` scope ([Scoped OAuth secrets](https://docs.databricks.com/aws/en/dev-tools/auth/oauth-m2m#scoped-oauth)). The service principal needs `USE CATALOG`, `USE SCHEMA`, and `MODIFY` and `SELECT` on each table. `ALL PRIVILEGES` isn't enough ([Create a service principal and grant permissions](https://docs.databricks.com/aws/en/ingestion/opentelemetry/configure#create-a-service-principal-and-grant-permissions)).
+- A service principal with a client ID and an OAuth secret. The client ID is the value the workspace UI shows as the service principal's **Application ID** ([Step 1: Create an OAuth secret](https://docs.databricks.com/aws/en/dev-tools/auth/oauth-m2m#create-secret)). The OAuth secret needs the `all-apis` scope ([Scoped OAuth secrets](https://docs.databricks.com/aws/en/dev-tools/auth/oauth-m2m#scoped-oauth)). The service principal needs `USE CATALOG`, `USE SCHEMA`, and `MODIFY` and `SELECT` on each table. `ALL PRIVILEGES` isn't enough ([Create a service principal and grant permissions](https://docs.databricks.com/aws/en/ingestion/opentelemetry/configure#create-a-service-principal-and-grant-permissions)).
 - Docker on a Linux host. The Quick start runs the Collector with host networking, so its OTLP receiver listens on `127.0.0.1` of the host. The image build downloads Go modules from `proxy.golang.org` unless you set another proxy.
 - `bash`, `curl`, `date`, and `od` for `scripts/send_test_data.sh`.
 - Go 1.27.5 only if you build or test the module outside Docker ([How to extend](#how-to-extend)).
@@ -35,7 +35,7 @@ The folder holds:
 | :---- | :---- |
 | `ZEROBUS_SERVER_ENDPOINT` | The Zerobus Ingest endpoint with `https://`, for example `https://<workspace-id>.zerobus.<region>.cloud.databricks.com` |
 | `DATABRICKS_WORKSPACE_URL` | The workspace URL, for example `https://<databricks-instance>.cloud.databricks.com`. The exporter gets tokens from `<workspace-url>/oidc/v1/token` |
-| `DATABRICKS_CLIENT_ID` | The service principal's application ID |
+| `DATABRICKS_CLIENT_ID` | The service principal's client ID |
 | `DATABRICKS_CLIENT_SECRET` | The service principal's OAuth secret |
 | `ZEROBUS_SPANS_TABLE` | The spans table, `<catalog>.<schema>.<prefix>_otel_spans` |
 | `ZEROBUS_LOGS_TABLE` | The logs table, `<catalog>.<schema>.<prefix>_otel_logs` |
@@ -45,7 +45,7 @@ The folder holds:
 
 - One `otlp` receiver, with gRPC on `127.0.0.1:4317` and HTTP on `127.0.0.1:4318`.
 - One `batch` processor.
-- One `zerobus` exporter with the endpoint, the workspace URL, the service principal's application ID and OAuth secret, and one table per signal.
+- One `zerobus` exporter with the endpoint, the workspace URL, the service principal's client ID and OAuth secret, and one table per signal.
 - A traces, a logs, and a metrics pipeline, each from `otlp` through `batch` to `zerobus`.
 
 Every other exporter key (stream options, `timeout`, `sending_queue`, and `retry_on_failure`) keeps its default. The [exporter README](zerobusexporter/README.md#configuration) lists every key with its default.
@@ -59,7 +59,7 @@ Every other exporter key (stream options, `timeout`, `sending_queue`, and `retry
    cd zerobus-ingest-examples/example_clients/otel_zerobus_exporter
    ```
 
-2. Create the tables. In `sql/create_tables.sql`, replace `<catalog>.<schema>.<prefix>` with your catalog, schema, and table name prefix, and `<service-principal-uuid>` with the service principal's application ID. Then run the statements in a SQL editor or notebook. The `CREATE TABLE` statements are the ones on [Create target tables in Unity Catalog](https://docs.databricks.com/aws/en/ingestion/opentelemetry/configure#create-target-tables-in-unity-catalog). Zerobus Ingest doesn't create tables, so create them before you start the Collector.
+2. Create the tables. In `sql/create_tables.sql`, replace `<catalog>.<schema>.<prefix>` with your catalog, schema, and table name prefix, and `<service-principal-uuid>` with the service principal's client ID. Then run the statements in a SQL editor or notebook. The `CREATE TABLE` statements are the ones on [Create target tables in Unity Catalog](https://docs.databricks.com/aws/en/ingestion/opentelemetry/configure#create-target-tables-in-unity-catalog). Zerobus Ingest doesn't create tables, so create them before you start the Collector.
 
 3. Create `.env` from the template, then set each variable from the [Configuration reference](#configuration-reference):
 
@@ -144,7 +144,7 @@ How the exporter fills the columns:
 - `service_name` comes from the `service.name` resource attribute.
 - Attributes and log bodies are `VARIANT` values, sent as JSON.
 - Empty strings, empty attribute maps, zero observed times, zero start times on data points, and `STATUS_CODE_UNSET` are `NULL`. Empty arrays, such as `events` and `links`, stay empty arrays.
-- `record_id` is `NULL`. The table reference describes it as a system-generated ID, and the exporter leaves it empty.
+- `record_id` is `NULL`. The table reference describes it as a system-generated ID, and the exporter doesn't generate one.
 - Records that break a [documented rejection rule](https://docs.databricks.com/aws/en/ingestion/opentelemetry/table-reference#rejected-records), such as a span without a valid `trace_id`, aren't sent. The rest of the batch is sent, and `otelcol_exporter_zerobus_rejected_items` counts each rejected record.
 
 `DESIGN.md` section 6 gives the full mapping, and the golden files in `zerobusexporter/internal/rowmap/testdata/` show one row per rule.
