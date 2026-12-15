@@ -20,9 +20,9 @@ log = logging.getLogger("zerobus_tracing")
 WORKSPACE_URL = os.environ["DATABRICKS_WORKSPACE_URL"].rstrip("/")
 WORKSPACE_ID = os.environ["ZEROBUS_WORKSPACE_ID"]
 TABLE = os.environ["ZEROBUS_TABLE"]
-# Reuse a token for at most this many seconds, and never closer than 5 minutes to its expiry.
+# Reuse a token for at most this many seconds, and the token doesn't get closer than 5 minutes to its expiry.
 TOKEN_CACHE_SECONDS = int(os.environ.get("TOKEN_CACHE_SECONDS", "3000"))
-# Zerobus Ingest accepts messages of up to 10 MB. Keep each export request under that size.
+# Keep each export request under the record size limit (see the Zerobus Ingest quotas page).
 MAX_REQUEST_BYTES = 10_000_000
 
 
@@ -107,7 +107,7 @@ trace.set_tracer_provider(provider)
 
 
 def _stop(signum, frame):
-    # Stop the app with exit status 143, not 0. The tracer provider exports the spans when the process exits.
+    # Stop the app with exit status 143, not 0. The tracer provider exports the spans when the process closes.
     sys.exit(128 + signum)
 
 
