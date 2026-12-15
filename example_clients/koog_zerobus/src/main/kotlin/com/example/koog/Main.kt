@@ -81,6 +81,8 @@ fun main(args: Array<String>) = runBlocking<Unit> {
             if (i < runs) delay(intervalMs)
         }
     } finally {
+        // The app owns the shared exporter and the prompt executor, so it closes them after the last agent run.
         exporter.shutdown().join(10, TimeUnit.SECONDS)
+        promptExecutor.close()
     }
 }
