@@ -21,6 +21,8 @@ from opentelemetry.proto.collector.trace.v1.trace_service_pb2 import ExportTrace
 
 TABLE = "main.default.offline_otel_spans"
 REQUESTS = {"token": [], "traces": []}
+REJECT_NEXT_EXPORT = threading.Event()  # set it to answer the next OTLP request with HTTP 401
+EXPORTER_LOGGER = "opentelemetry.exporter.otlp.proto.http.trace_exporter"
 
 
 class FakeEndpoints(BaseHTTPRequestHandler):
@@ -32,6 +34,10 @@ class FakeEndpoints(BaseHTTPRequestHandler):
                                 "expires_in": 3600}).encode()
             self.send_response(200)
             self.send_header("Content-Type", "application/json")
+        elif self.path == "/v1/traces" and REJECT_NEXT_EXPORT.is_set():
+            REJECT_NEXT_EXPORT.clear()
+            reply = b""
+            self.send_response(401)
         elif self.path == "/v1/traces":
             REQUESTS["traces"].append({"headers": dict(self.headers), "body": body})
             reply = b""
@@ -133,6 +139,36 @@ class TracingTest(unittest.TestCase):
         requests = export_one_run()
         self.assertEqual(len(REQUESTS["token"]), 2, "an expired token is requested again")
         self.assertEqual(headers_of(requests[-1])["authorization"], "Bearer offline-token-2")
+
+    def test_4_rejected_token_is_requested_again(self):
+        tokens = len(REQUESTS["token"])
+        REJECT_NEXT_EXPORT.set()
+        with self.assertLogs(EXPORTER_LOGGER, "ERROR") as logs:
+            self.assertEqual(export_one_run(), [], "the batch that got 401 is dropped, not retried")
+        self.assertIn("code: 401", logs.output[0])
+        self.assertEqual(len(REQUESTS["token"]), tokens, "the 401 itself doesn't request a token")
+        requests = export_one_run()
+        self.assertEqual(len(REQUESTS["token"]), tokens + 1, "the next export requests a new token")
+        self.assertEqual(headers_of(requests[-1])["authorization"], f"Bearer offline-token-{tokens + 1}")
+
+    def test_5_large_batch_is_split_and_one_oversized_span_is_dropped(self):
+        tracer = zerobus_tracing.provider.get_tracer("offline-test")
+        before = len(REQUESTS["traces"])
+        for name in ("big-1", "big-2", "big-3"):
+            with tracer.start_as_current_span(name) as span:
+                span.set_attribute("blob", "x" * 4_000_000)
+        with tracer.start_as_current_span("too-big") as span:
+            span.set_attribute("blob", "x" * 11_000_000)
+        with tracer.start_as_current_span("small"):
+            pass
+        with self.assertLogs(EXPORTER_LOGGER, "WARNING") as logs:
+            zerobus_tracing.provider.force_flush()
+        requests = REQUESTS["traces"][before:]
+        self.assertGreater(len(requests), 1, "the 23 MB batch is split into several requests")
+        for request in requests:
+            self.assertLessEqual(len(request["body"]), zerobus_tracing.MAX_REQUEST_BYTES)
+        self.assertEqual(sorted(s.name for s in spans_of(requests)), ["big-1", "big-2", "big-3", "small"])
+        self.assertTrue(any("Dropping span batch" in line for line in logs.output))
 
 
 if __name__ == "__main__":

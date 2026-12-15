@@ -33,9 +33,9 @@ The app in this example rolls a die. Each run calls two actions: `roll_dice`, wh
 
 `src/zerobus_tracing.py` sets up the tracing. It's the same module as on the Databricks docs page for Apache Burr:
 
-- `ZerobusTokenAuth`, a `requests.auth.AuthBase` class, gets a token from `<workspace-url>/oidc/v1/token` with the service principal's client ID and OAuth secret. The token request names the table in `authorization_details`, as on the [Configure OpenTelemetry (OTLP) clients](https://docs.databricks.com/aws/en/ingestion/opentelemetry/configure) page. The class reuses the token until 5 minutes before it expires, or for `TOKEN_CACHE_SECONDS`, whichever is shorter, and then requests a new one.
-- The `OTLPSpanExporter` sends each batch to `/v1/traces` on the Zerobus Ingest endpoint with the `x-databricks-zerobus-table-name` header, through a `requests.Session` that uses the token class.
-- A `TracerProvider` with a `BatchSpanProcessor` is set as the global tracer provider, and a `SIGTERM` handler exports the open batch before the process exits.
+- `ZerobusTokenAuth`, a `requests.auth.AuthBase` class, gets a token from `<workspace-url>/oidc/v1/token` with the service principal's client ID and OAuth secret. The token request names the table in `authorization_details`, as on the [Configure OpenTelemetry (OTLP) clients](https://docs.databricks.com/aws/en/ingestion/opentelemetry/configure) page. The class reuses the token until 5 minutes before it expires, or for `TOKEN_CACHE_SECONDS`, whichever is shorter, and then requests a new one. When Zerobus Ingest rejects the token with HTTP `401`, the class drops it, and the next export requests a new one.
+- `SizeLimitedSpanExporter`, a subclass of `OTLPSpanExporter`, sends each batch to `/v1/traces` on the Zerobus Ingest endpoint with the `x-databricks-zerobus-table-name` header, through a `requests.Session` that uses the token class. Zerobus Ingest accepts messages of up to 10 MB ([Record size](https://docs.databricks.com/aws/en/ingestion/zerobus-quotas#record-size)), so the exporter splits a batch in half until each request is 10,000,000 bytes or less.
+- A `TracerProvider` with a `BatchSpanProcessor` is set as the global tracer provider. On `SIGTERM`, the module's handler exits with status `143`, and the tracer provider exports the spans that it still holds as the process exits.
 
 Apache Burr and OpenTelemetry Python don't request Zerobus Ingest tokens, so the token class is code that you add to your app and maintain. To keep token code out of the app, send the spans through an OpenTelemetry Collector instead: the Configure OpenTelemetry (OTLP) clients page recommends a Collector with the `oauth2client` extension for long-running and production workloads, and the [LangChain OpenInference example](../langchain_openinference_zerobus/) shows that route.
 
@@ -146,10 +146,12 @@ By default in `opentelemetry-sdk` 1.46.1, a span keeps up to 128 attributes, and
 
 ## Limitations
 
-- **A forced stop loses the spans in the open batch.** If the process ends without calling `provider.shutdown()`, for example on `SIGKILL`, it loses the spans that the tracer provider still holds in memory. By default in `opentelemetry-sdk` 1.46.1, `BatchSpanProcessor` holds finished spans for up to 5 seconds, or until 512 spans are waiting, before it exports them. Stop the app with `SIGTERM` instead.
+- **A forced stop loses the spans in the open batch.** If the process ends before the tracer provider exports, for example on `SIGKILL`, it loses the spans that the tracer provider still holds in memory. By default in `opentelemetry-sdk` 1.46.1, `BatchSpanProcessor` holds finished spans for up to 5 seconds, or until 512 spans are waiting, before it exports them. Stop the app with `SIGTERM` instead.
+- **A stop on `SIGTERM` waits for the app's threads.** The module's `SIGTERM` handler doesn't stop the threads that an app starts. Python waits for each non-daemon thread to end before the process exits, and a `SIGKILL` during that wait loses the open batch. At exit, in `opentelemetry-sdk` 1.46.1, the tracer provider waits up to 30 seconds for its last export.
 - **The exporter doesn't report spans that Zerobus Ingest rejects.** When Zerobus Ingest rejects some of the spans in a batch, it returns HTTP `200` with an OTLP partial-success response, and it writes the other spans. The exporter in `opentelemetry-exporter-otlp-proto-http` 1.46.1 treats every HTTP status from `200` to `399` as success and doesn't read that response, so it logs nothing. In testing, Zerobus Ingest rejected a span with a start time of `0` ("Span start_time_unix_nano is missing."). None of the spans that Burr created were rejected.
 - **A retried batch can write the same span more than one time.** The exporter retries a batch after a connection error or an HTTP `429`, `502`, `503`, or `504` response. In 1.46.1, it makes at most 6 attempts within the export timeout, 10 seconds by default, and then logs an error and drops the batch.
-- **The token code is part of your app.** The `ZerobusTokenAuth` class is example code. If a token request fails, the exporter logs the error and doesn't send that batch, and the next export requests a token.
+- **The token code is part of your app.** The `ZerobusTokenAuth` class is example code. If a token request fails, the exporter logs the error and doesn't send that batch, and the next export requests a token. A token request times out after 5 seconds. The exporter then tries one more time and drops the batch when its 10-second export timeout passes. A batch that gets HTTP `401` from Zerobus Ingest is dropped too, and the next export requests a new token.
+- **A span larger than 10,000,000 bytes is dropped.** The exporter can't split a batch of one span. It drops the span, logs `Dropping span batch: serialized size <n> bytes exceeds max_request_size 10000000 bytes.` at the `WARNING` level, and sends the other spans.
 
 ## Troubleshooting
 
@@ -159,11 +161,13 @@ By default in `opentelemetry-sdk` 1.46.1, a span keeps up to 128 attributes, and
 | `import zerobus_tracing` fails with `KeyError` and a variable name, such as `KeyError: 'ZEROBUS_TABLE'` | The variable isn't set in the app's environment. | Load `config.env` as in step 4 of the quick start, in the shell that runs the app. |
 | The log shows `Failed to export spans batch code: None, reason: token request failed: HTTP 401` with `invalid_authorization_details` | The token request names the table from `ZEROBUS_TABLE`. Either that table doesn't exist, or the service principal lacks the grants. | Check that `ZEROBUS_TABLE` matches the table that you created exactly, then apply the grants from step 1 of the quick start to the service principal's client ID. |
 | A `GRANT` statement fails with `PRINCIPAL_DOES_NOT_EXIST` and `Could not find principal with name` | The statement names the service principal by its display name instead of its client ID. | Use the client ID, as in step 1 of the quick start. |
+| The log shows `Failed to export spans batch due to timeout, max retries or shutdown.` | The token request or the export didn't finish within the exporter's 10-second export timeout, for example because the app can't reach the workspace URL or the Zerobus Ingest endpoint. | Check `DATABRICKS_WORKSPACE_URL`, `ZEROBUS_SERVER_ENDPOINT` and the network access in the prerequisites. |
+| The log shows `Dropping span batch: serialized size <n> bytes exceeds max_request_size 10000000 bytes.` | One span is larger than 10,000,000 bytes, for example because an action logs a large attribute value. | Log a smaller value on that span, such as a summary of the data or a reference to it. |
 
 ## How to extend
 
-- **Trace your own Burr application.** Copy `src/zerobus_tracing.py` into your app's folder, import it in your entry file before you build the application, and add `.with_hooks(OpenTelemetryBridge())` to each `ApplicationBuilder` chain. Your actions need no other change. To add spans and attributes inside an action, declare `__tracer` as an input, as `roll_dice` does. See [Tracing](https://burr.apache.org/docs/concepts/additional-visibility/#tracing) in the Burr documentation.
-- **Your own signal handling.** If your app already handles `SIGTERM`, delete the module's `signal.signal` line, and call `zerobus_tracing.provider.shutdown()` in your handler before the process closes.
+- **Trace your own Burr application.** Copy `src/zerobus_tracing.py` into your app's folder, import it in your entry file, in the main thread, before you build the application, and add `.with_hooks(OpenTelemetryBridge())` to each `ApplicationBuilder` chain. Your actions need no other change. To add spans and attributes inside an action, declare `__tracer` as an input, as `roll_dice` does. See [Tracing](https://burr.apache.org/docs/concepts/additional-visibility/#tracing) in the Burr documentation.
+- **Your own signal handling.** If your app already handles `SIGTERM`, delete the module's `signal.signal` line. In your own handler, stop your app's work, and then exit with a status other than `0`, such as `143`. The tracer provider exports the spans that it still holds as the process exits.
 - **Serve the application.** To run Burr in a web server, such as FastAPI, import `zerobus_tracing` once when the server starts, build the Burr application in the request handler, and call `zerobus_tracing.provider.shutdown()` when the server stops. Pin the framework's version in `requirements.txt` first.
 - **Name the service.** Set `OTEL_SERVICE_NAME` for each app or environment, so you can filter on the `service_name` column. To add other resource attributes, add them to the `Resource.create()` call in the module.
 - **Shorter token reuse.** Set `TOKEN_CACHE_SECONDS` to request tokens more often. The token class never reuses a token later than 5 minutes before it expires.
@@ -173,9 +177,9 @@ By default in `opentelemetry-sdk` 1.46.1, a span keeps up to 128 attributes, and
 
 | File | Purpose |
 | --- | --- |
-| `src/zerobus_tracing.py` | The token class, the OTLP/HTTP exporter, the global tracer provider and the `SIGTERM` handler. The same module as on the Databricks docs page. |
+| `src/zerobus_tracing.py` | The token class, the size-limited OTLP/HTTP exporter, the global tracer provider and the `SIGTERM` handler. The same module as on the Databricks docs page. |
 | `src/app.py` | The Burr dice-roll application with `OpenTelemetryBridge`, run in a loop. |
-| `tests/test_offline.py` | Offline tests for the token request, the export headers, the spans and the token refresh. |
+| `tests/test_offline.py` | Offline tests for the token request, the export headers, the spans, the token refresh, the new token after a `401`, and the batch split. |
 | `config.example.env` | The app's environment variables, with placeholders. |
 | `create_table.sql` | The spans table definition. |
 | `requirements.txt` | Pinned dependencies. |
