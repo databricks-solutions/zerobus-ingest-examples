@@ -82,6 +82,8 @@ fun main(args: Array<String>) = runBlocking<Unit> {
         }
     } finally {
         // The app owns the shared exporter, the prompt executor, and the token cache, so it closes them after the last agent run.
+        // Wait 10 seconds, the exporter's request timeout, so that the last export request can finish.
+        Thread.sleep(10_000)
         exporter.shutdown().join(10, TimeUnit.SECONDS)
         promptExecutor.close()
         tokens.close()
