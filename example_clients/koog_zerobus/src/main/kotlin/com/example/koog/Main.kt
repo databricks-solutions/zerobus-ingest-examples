@@ -68,7 +68,7 @@ fun main(args: Array<String>) = runBlocking<Unit> {
             ) {
                 install(OpenTelemetry) {
                     setServiceInfo("koog-zerobus", "0.0.1")
-                    addSpanExporter(WaitingSpanExporter(exporter))
+                    addSpanExporter(WaitingSpanExporter(exporter, tokens))
                     setShutdownOnAgentClose(true)
                 }
             }
@@ -81,8 +81,9 @@ fun main(args: Array<String>) = runBlocking<Unit> {
             if (i < runs) delay(intervalMs)
         }
     } finally {
-        // The app owns the shared exporter and the prompt executor, so it closes them after the last agent run.
+        // The app owns the shared exporter, the prompt executor, and the token cache, so it closes them after the last agent run.
         exporter.shutdown().join(10, TimeUnit.SECONDS)
         promptExecutor.close()
+        tokens.close()
     }
 }

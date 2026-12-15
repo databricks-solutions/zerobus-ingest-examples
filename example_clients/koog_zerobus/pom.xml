@@ -72,6 +72,12 @@
       <artifactId>opentelemetry-exporter-otlp</artifactId>
       <version>${opentelemetry.version}</version>
     </dependency>
+    <!-- OTel Java exporter common: WaitingSpanExporter reads a failed export's HTTP status code (FailedExportException) -->
+    <dependency>
+      <groupId>io.opentelemetry</groupId>
+      <artifactId>opentelemetry-exporter-common</artifactId>
+      <version>${opentelemetry.version}</version>
+    </dependency>
     <!-- Zerobus Java SDK: ZerobusSdk.getToken gets the table-scoped OAuth token -->
     <dependency>
       <groupId>com.databricks</groupId>
