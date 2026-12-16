@@ -1,0 +1,37 @@
+{
+  "rejected": {
+    "zero_count_nonzero_sum": 1
+  },
+  "rows": [
+    {
+      "date": 20795,
+      "description": "a metric",
+      "instrumentation_scope": {
+        "dropped_attributes_count": 0,
+        "name": "app.meter"
+      },
+      "metadata": "{\"meta\":\"data\"}",
+      "metric_type": "summary",
+      "name": "rpc.duration",
+      "resource": {
+        "attributes": "{\"service.name\":\"checkout\"}",
+        "dropped_attributes_count": 0
+      },
+      "service_name": "checkout",
+      "summary": {
+        "count": "10",
+        "flags": 0,
+        "quantile_values": [
+          {
+            "quantile": 0.99,
+            "value": 9.5
+          }
+        ],
+        "sum": 55
+      },
+      "time": "1796725800000000",
+      "time_unix_nano": "1796725800000000000",
+      "unit": "1"
+    }
+  ]
+}

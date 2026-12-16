@@ -1,0 +1,29 @@
+{
+  "rejected": {
+    "invalid_aggregation_temporality": 1,
+    "missing_metric_name": 2,
+    "missing_time": 1,
+    "missing_value": 1
+  },
+  "rows": [
+    {
+      "date": 20795,
+      "gauge": {
+        "flags": 1
+      },
+      "instrumentation_scope": {
+        "dropped_attributes_count": 0,
+        "name": "app.meter"
+      },
+      "metric_type": "gauge",
+      "name": "gauge",
+      "resource": {
+        "attributes": "{\"service.name\":\"checkout\"}",
+        "dropped_attributes_count": 0
+      },
+      "service_name": "checkout",
+      "time": "1796725800000000",
+      "time_unix_nano": "1796725800000000000"
+    }
+  ]
+}

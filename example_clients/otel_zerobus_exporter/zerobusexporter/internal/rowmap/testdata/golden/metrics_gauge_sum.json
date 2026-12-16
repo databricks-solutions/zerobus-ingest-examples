@@ -1,0 +1,61 @@
+{
+  "rejected": {},
+  "rows": [
+    {
+      "date": 20795,
+      "description": "a metric",
+      "gauge": {
+        "attributes": "{\"queue\":\"a\"}",
+        "exemplars": [
+          {
+            "filtered_attributes": "{\"f\":\"v\"}",
+            "span_id": "eee19b7ec3c1b174",
+            "time_unix_nano": "1796725800000000000",
+            "trace_id": "5b8efff798038103d269b633813fc60c",
+            "value": 5
+          }
+        ],
+        "flags": 0,
+        "value": 3.25
+      },
+      "instrumentation_scope": {
+        "dropped_attributes_count": 0,
+        "name": "app.meter"
+      },
+      "metadata": "{\"meta\":\"data\"}",
+      "metric_type": "gauge",
+      "name": "queue.depth",
+      "resource": {
+        "attributes": "{\"service.name\":\"checkout\"}",
+        "dropped_attributes_count": 0
+      },
+      "service_name": "checkout",
+      "start_time_unix_nano": "1796725799000000000",
+      "time": "1796725800000000",
+      "time_unix_nano": "1796725800000000000",
+      "unit": "1"
+    },
+    {
+      "date": 20795,
+      "instrumentation_scope": {
+        "dropped_attributes_count": 0,
+        "name": "app.meter"
+      },
+      "metric_type": "sum",
+      "name": "bytes.total",
+      "resource": {
+        "attributes": "{\"service.name\":\"checkout\"}",
+        "dropped_attributes_count": 0
+      },
+      "service_name": "checkout",
+      "sum": {
+        "aggregation_temporality": "CUMULATIVE",
+        "flags": 0,
+        "is_monotonic": true,
+        "value": 10000000000000000
+      },
+      "time": "1796725800000000",
+      "time_unix_nano": "1796725800000000000"
+    }
+  ]
+}

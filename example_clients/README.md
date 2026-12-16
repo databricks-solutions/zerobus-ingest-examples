@@ -68,6 +68,7 @@ If your contribution is a **complete, narrative-driven showcase** with data gene
 | [`openlit_zerobus`](openlit_zerobus/) | OpenLIT (LangChain auto-instrumentation) | Python, OpenTelemetry Collector config (YAML) | Traces and metrics from an LLM app go through the Collector's `oauth2client` extension to two Delta tables; offline fake chat model |
 | [`google_adk_zerobus`](google_adk_zerobus/) | Google ADK agent traces (built-in OpenTelemetry) | Python, OpenTelemetry Collector config | A Google ADK agent with a fake model sends its built-in OpenTelemetry spans through the OpenTelemetry Collector's `oauth2client` extension to a Zerobus Ingest spans table |
 | [`llamaindex_zerobus`](llamaindex_zerobus/) | LlamaIndex (RAG query engine, OpenTelemetry) | Python, OpenTelemetry Collector config (YAML) | Query-engine spans go through the Collector's `oauth2client` extension to one Delta table; MockLLM and MockEmbedding, no keys |
+| [`otel_zerobus_exporter`](otel_zerobus_exporter/) | OpenTelemetry traces, logs, and metrics (Collector exporter) | Go (Collector component), OpenTelemetry Collector Builder manifest, Dockerfile, SQL | A prototype `zerobus` exporter writes each span, log record, and metric data point to the three OpenTelemetry Delta tables over Zerobus SDK streams, with a table-scoped OAuth token per table and a minimal Collector built with the OpenTelemetry Collector Builder |
 
 ## Planned Clients
 

@@ -1,0 +1,28 @@
+{
+  "rejected": {},
+  "rows": [
+    {
+      "attributes": "{\"user.id\":\"u-1\"}",
+      "body": "{\"payload\":\"01ff\"}",
+      "date": 20795,
+      "dropped_attributes_count": 0,
+      "event_name": "cart.update",
+      "flags": 1,
+      "instrumentation_scope": {
+        "dropped_attributes_count": 0,
+        "name": "app.logger"
+      },
+      "log_schema_url": "https://opentelemetry.io/schemas/1.27.0",
+      "observed_time_unix_nano": "1796725802000000000",
+      "resource": {
+        "attributes": "{\"service.name\":\"checkout\"}",
+        "dropped_attributes_count": 0
+      },
+      "service_name": "checkout",
+      "severity_number": "42",
+      "severity_text": "INFO",
+      "time": "1796725800000000",
+      "time_unix_nano": "1796725800000000000"
+    }
+  ]
+}

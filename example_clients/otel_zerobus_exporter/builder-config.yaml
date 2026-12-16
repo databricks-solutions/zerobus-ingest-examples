@@ -1,0 +1,27 @@
+# OpenTelemetry Collector Builder (OCB) manifest for a minimal Collector with the
+# Zerobus Ingest exporter. Every module is pinned to an exact version. No
+# contrib exporter or extension is included.
+# Build: go install go.opentelemetry.io/collector/cmd/builder@v0.166.0
+#        builder --config=builder-config.yaml
+dist:
+  name: otelcol-zerobus
+  description: Minimal OpenTelemetry Collector with the Zerobus Ingest exporter
+  output_path: ./_build
+  version: 0.1.0
+  # cgo stays disabled (the OCB default); the pure-Go Zerobus SDK needs none.
+
+receivers:
+  - gomod: go.opentelemetry.io/collector/receiver/otlpreceiver v0.166.0
+processors:
+  - gomod: go.opentelemetry.io/collector/processor/batchprocessor v0.166.0
+exporters:
+  - gomod: github.com/databricks-solutions/zerobus-ingest-examples/example_clients/otel_zerobus_exporter/zerobusexporter v0.0.0
+    path: ./zerobusexporter
+  - gomod: go.opentelemetry.io/collector/exporter/debugexporter v0.166.0
+providers:
+  - gomod: go.opentelemetry.io/collector/confmap/provider/envprovider v1.72.0
+  - gomod: go.opentelemetry.io/collector/confmap/provider/fileprovider v1.72.0
+
+# Keeps the gRPC pin even if a component's floor moves.
+replaces:
+  - google.golang.org/grpc => google.golang.org/grpc v1.85.0

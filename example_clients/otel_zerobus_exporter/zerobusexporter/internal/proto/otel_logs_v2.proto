@@ -1,0 +1,37 @@
+// Rendered from internal/proto/descriptors.go by TestProtoFilesInSync. Do not edit.
+// Columns follow the documented v2 CREATE TABLE statement for this table.
+syntax = "proto2";
+
+package zerobusexporter.v2;
+
+message LogRow {
+  message Resource {
+    optional string attributes = 1;
+    optional int32 dropped_attributes_count = 2;
+  }
+  message InstrumentationScope {
+    optional string name = 1;
+    optional string version = 2;
+    optional string attributes = 3;
+    optional int32 dropped_attributes_count = 4;
+  }
+  optional string record_id = 1;
+  optional int64 time = 2;
+  optional int32 date = 3;
+  optional string service_name = 4;
+  optional string event_name = 5;
+  optional string trace_id = 6;
+  optional string span_id = 7;
+  optional int64 time_unix_nano = 8;
+  optional int64 observed_time_unix_nano = 9;
+  optional string severity_number = 10;
+  optional string severity_text = 11;
+  optional string body = 12;
+  optional string attributes = 13;
+  optional int32 dropped_attributes_count = 14;
+  optional int32 flags = 15;
+  optional Resource resource = 16;
+  optional string resource_schema_url = 17;
+  optional InstrumentationScope instrumentation_scope = 18;
+  optional string log_schema_url = 19;
+}

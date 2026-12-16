@@ -42,6 +42,7 @@ In this repo, you will find examples and demos of Zerobus Ingest, a push-based A
 * [OpenLIT Zerobus](./example_clients/openlit_zerobus/) - Send OpenLIT traces and metrics from a LangChain app to Delta tables through the OpenTelemetry Collector, which gets and refreshes the OAuth token
 * [Google ADK Zerobus](./example_clients/google_adk_zerobus/) - Send a Google Agent Development Kit (ADK) agent's built-in OpenTelemetry traces into a Delta table through the OpenTelemetry Collector and Zerobus Ingest, with no token code in the agent
 * [LlamaIndex Zerobus](./example_clients/llamaindex_zerobus/) - Send LlamaIndex query-engine spans to Delta tables via Zerobus, through the OpenTelemetry Collector (which gets and refreshes the OAuth token); runs offline with mock models
+* [OpenTelemetry Collector Zerobus exporter](./example_clients/otel_zerobus_exporter/) - A prototype `zerobus` exporter for the OpenTelemetry Collector that writes traces, logs, and metrics into the three OpenTelemetry Delta tables over Zerobus SDK streams, with a table-scoped OAuth token per table, built into a minimal Collector with the OpenTelemetry Collector Builder
 
 *Coming soon* - MQTT and more.
 

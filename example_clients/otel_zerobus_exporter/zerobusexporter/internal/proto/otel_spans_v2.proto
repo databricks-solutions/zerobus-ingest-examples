@@ -1,0 +1,60 @@
+// Rendered from internal/proto/descriptors.go by TestProtoFilesInSync. Do not edit.
+// Columns follow the documented v2 CREATE TABLE statement for this table.
+syntax = "proto2";
+
+package zerobusexporter.v2;
+
+message SpanRow {
+  message Event {
+    optional int64 time_unix_nano = 1;
+    optional string name = 2;
+    optional string attributes = 3;
+    optional int32 dropped_attributes_count = 4;
+  }
+  message Link {
+    optional string trace_id = 1;
+    optional string span_id = 2;
+    optional string trace_state = 3;
+    optional string attributes = 4;
+    optional int32 dropped_attributes_count = 5;
+    optional int32 flags = 6;
+  }
+  message Status {
+    optional string message = 1;
+    optional string code = 2;
+  }
+  message Resource {
+    optional string attributes = 1;
+    optional int32 dropped_attributes_count = 2;
+  }
+  message InstrumentationScope {
+    optional string name = 1;
+    optional string version = 2;
+    optional string attributes = 3;
+    optional int32 dropped_attributes_count = 4;
+  }
+  optional string record_id = 1;
+  optional int64 time = 2;
+  optional int32 date = 3;
+  optional string service_name = 4;
+  optional string trace_id = 5;
+  optional string span_id = 6;
+  optional string trace_state = 7;
+  optional string parent_span_id = 8;
+  optional int32 flags = 9;
+  optional string name = 10;
+  optional string kind = 11;
+  optional int64 start_time_unix_nano = 12;
+  optional int64 end_time_unix_nano = 13;
+  optional string attributes = 14;
+  optional int32 dropped_attributes_count = 15;
+  repeated Event events = 16;
+  optional int32 dropped_events_count = 17;
+  repeated Link links = 18;
+  optional int32 dropped_links_count = 19;
+  optional Status status = 20;
+  optional Resource resource = 21;
+  optional string resource_schema_url = 22;
+  optional InstrumentationScope instrumentation_scope = 23;
+  optional string span_schema_url = 24;
+}
