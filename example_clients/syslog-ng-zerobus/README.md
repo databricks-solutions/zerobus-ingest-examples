@@ -35,6 +35,7 @@ Before running anything, you need the following values. Refer to `.env.example` 
 
 | Value | Where to find it |
 |---|---|
+| `CLOUD` | Cloud in which your workspace is deployed (`aws`, `azure`, `gcp`) |
 | `WORKSPACE_ID` | Settings → General → Workspace ID (numeric) |
 | `WORKSPACE_REGION` | From your workspace URL (e.g. `us-west-2`) |
 | `WORKSPACE_URL` | Your workspace hostname, without `https://` |
@@ -74,6 +75,7 @@ Then run the full file in Databricks SQL (the workspace SQL editor or the Databr
 Open `syslog-ng.conf` and fill in the `@define` variables at the top:
 
 ```
+@define cloud              "<YOUR_WORKSPACE_CLOUD>"
 @define workspace_id       "<YOUR_WORKSPACE_ID>"
 @define workspace_region   "<YOUR_REGION>"
 @define workspace_url      "<YOUR_WORKSPACE_URL>"
