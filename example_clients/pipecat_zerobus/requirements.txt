@@ -1,0 +1,8 @@
+# Exact versions, the same as the Zerobus Ingest docs page for Pipecat.
+# Tested together on 2026-12-14 with Python 3.12.
+# The openai client that OpenAILLMService uses is a dependency of pipecat-ai 1.18.0.
+pipecat-ai[tracing]==1.18.0
+opentelemetry-exporter-otlp-proto-http==1.46.1
+opentelemetry-sdk==1.46.1
+opentelemetry-api==1.46.1
+requests==2.34.2
