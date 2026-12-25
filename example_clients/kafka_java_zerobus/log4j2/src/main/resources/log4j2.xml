@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Configuration status="WARN">
+  <Appenders>
+    <Console name="Console">
+      <PatternLayout pattern="%d{HH:mm:ss.SSS} %-5level %logger{1} - %msg%n"/>
+    </Console>
+
+    <!-- syncSend=false: log calls never wait on the network.
+         clientSecret is omitted from sasl.jaas.config: the handler reads ZEROBUS_CLIENT_SECRET,
+         because Log4j prints these properties in its "Unable to write to Kafka" error. -->
+    <Kafka name="Zerobus" topic="${env:ZEROBUS_TABLE}" syncSend="false">
+      <JsonTemplateLayout eventTemplateUri="classpath:ZerobusLogTemplate.json"/>
+      <Property name="bootstrap.servers">${env:ZEROBUS_ENDPOINT}</Property>
+      <Property name="security.protocol">SASL_SSL</Property>
+      <Property name="sasl.mechanism">OAUTHBEARER</Property>
+      <Property name="sasl.login.callback.handler.class">com.databricks.zerobus.kafka.ZerobusOAuthLoginCallbackHandler</Property>
+      <Property name="sasl.jaas.config">org.apache.kafka.common.security.oauthbearer.OAuthBearerLoginModule required clientId="${env:ZEROBUS_CLIENT_ID}" workspaceUrl="${env:ZEROBUS_WORKSPACE_URL}" workspaceId="${env:ZEROBUS_WORKSPACE_ID}" tables="${env:ZEROBUS_TABLE}";</Property>
+      <Property name="enable.idempotence">false</Property>
+      <Property name="compression.type">none</Property>
+      <Property name="acks">all</Property>
+      <Property name="max.block.ms">${env:MAX_BLOCK_MS:-60000}</Property>
+    </Kafka>
+  </Appenders>
+
+  <Loggers>
+    <!-- Kafka client logs must not go back through the Kafka appender (infinite recursion). -->
+    <Logger name="org.apache.kafka" level="warn" additivity="false">
+      <AppenderRef ref="Console"/>
+    </Logger>
+    <Root level="info">
+      <AppenderRef ref="Console"/>
+      <AppenderRef ref="Zerobus"/>
+    </Root>
+  </Loggers>
+</Configuration>
