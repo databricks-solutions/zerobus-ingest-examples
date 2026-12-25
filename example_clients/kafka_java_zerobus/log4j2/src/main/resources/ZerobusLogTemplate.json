@@ -1,0 +1,15 @@
+{
+  "timestamp": {
+    "$resolver": "timestamp",
+    "pattern": { "format": "yyyy-MM-dd'T'HH:mm:ss.SSSXXX", "timeZone": "UTC" }
+  },
+  "level": { "$resolver": "level", "field": "name" },
+  "logger": { "$resolver": "logger", "field": "name" },
+  "thread": { "$resolver": "thread", "field": "name" },
+  "message": { "$resolver": "message", "stringified": true },
+  "exception": {
+    "$resolver": "exception",
+    "field": "stackTrace",
+    "stackTrace": { "stringified": true }
+  }
+}
